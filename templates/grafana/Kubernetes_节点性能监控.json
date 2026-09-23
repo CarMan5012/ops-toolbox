@@ -218,7 +218,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "clamp_min(100 - (count((1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\", job=~\"$job\", instance=~\"$node\"}[$__rate_interval]))) * 100 > 85) or vector(0)) * 15 - (count(((1 - (node_memory_MemAvailable_bytes{job=~\"$job\", instance=~\"$node\"} or (node_memory_MemFree_bytes{job=~\"$job\", instance=~\"$node\"} + node_memory_Buffers_bytes{job=~\"$job\", instance=~\"$node\"} + node_memory_Cached_bytes{job=~\"$job\", instance=~\"$node\"})) / node_memory_MemTotal_bytes{job=~\"$job\", instance=~\"$node\"}) * 100) > 85) or vector(0)) * 15 - (count(((1 - (node_filesystem_avail_bytes{fstype!~\"rootfs|tmpfs|overlay|iso9660|squashfs\", mountpoint!~\".*(docker|containerd|kubelet|pods).*|/run.*\", job=~\"$job\", instance=~\"$node\"} / node_filesystem_size_bytes{fstype!~\"rootfs|tmpfs|overlay|iso9660|squashfs\", mountpoint!~\".*(docker|containerd|kubelet|pods).*|/run.*\", job=~\"$job\", instance=~\"$node\"})) * 100) > 85) or vector(0)) * 10 - (count((node_load1{job=~\"$job\", instance=~\"$node\"} / count by (instance) (node_cpu_seconds_total{mode=\"idle\", job=~\"$job\", instance=~\"$node\"})) > 1.5) or vector(0)) * 10, 0)",
+          "expr": "clamp_min(100 - (count((1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\", job=~\"$job\", instance=~\"$node\"}[$__rate_interval]))) * 100 > 85) or vector(0)) * 15 - (count(((1 - (node_memory_MemAvailable_bytes{job=~\"$job\", instance=~\"$node\"} or (node_memory_MemFree_bytes{job=~\"$job\", instance=~\"$node\"} + node_memory_Buffers_bytes{job=~\"$job\", instance=~\"$node\"} + node_memory_Cached_bytes{job=~\"$job\", instance=~\"$node\"})) / node_memory_MemTotal_bytes{job=~\"$job\", instance=~\"$node\"}) * 100) > 85) or vector(0)) * 15 - (count(((1 - (node_filesystem_avail_bytes{fstype!~\"rootfs|tmpfs|overlay|iso9660|squashfs\", mountpoint!~\".*(docker|containerd|kubelet|pods).*|/run.*\", job=~\"$job\", instance=~\"$node\"} / node_filesystem_size_bytes{fstype!~\"rootfs|tmpfs|overlay|iso9660|squashfs\", mountpoint!~\".*(docker|containerd|kubelet|pods).*|/run.*\", job=~\"$job\", instance=~\"$node\"})) * 100) > 85) or vector(0)) * 10 - (count((max by (instance) (node_load1{job=~\"$job\", instance=~\"$node\"}) / count by (instance) (node_cpu_seconds_total{mode=\"idle\", job=~\"$job\", instance=~\"$node\"})) > 1.5) or vector(0)) * 10, 0)",
           "instant": true,
           "range": false,
           "refId": "A"
@@ -368,7 +368,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "(1 - (sum(node_memory_MemAvailable_bytes{job=~\"$job\", instance=~\"$node\"}) or (sum(node_memory_MemFree_bytes{job=~\"$job\", instance=~\"$node\"}) + sum(node_memory_Buffers_bytes{job=~\"$job\", instance=~\"$node\"}) + sum(node_memory_Cached_bytes{job=~\"$job\", instance=~\"$node\"}))) / sum(node_memory_MemTotal_bytes{job=~\"$job\", instance=~\"$node\"})) * 100",
+          "expr": "(1 - sum(node_memory_MemAvailable_bytes{job=~\"$job\", instance=~\"$node\"} or (node_memory_MemFree_bytes{job=~\"$job\", instance=~\"$node\"} + node_memory_Buffers_bytes{job=~\"$job\", instance=~\"$node\"} + node_memory_Cached_bytes{job=~\"$job\", instance=~\"$node\"})) / sum(node_memory_MemTotal_bytes{job=~\"$job\", instance=~\"$node\"})) * 100",
           "instant": true,
           "range": false,
           "refId": "A"
@@ -711,7 +711,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "topk(5, (1 - (node_filesystem_avail_bytes{fstype!~\"rootfs|tmpfs|overlay|iso9660|squashfs\", mountpoint!~\".*(docker|containerd|kubelet|pods).*|/run.*\", job=~\"$job\", instance=~\"$node\"} / node_filesystem_size_bytes{fstype!~\"rootfs|tmpfs|overlay|iso9660|squashfs\", mountpoint!~\".*(docker|containerd|kubelet|pods).*|/run.*\", job=~\"$job\", instance=~\"$node\"})) * 100)",
+          "expr": "topk(5, topk by (instance) (1, (1 - (node_filesystem_avail_bytes{fstype!~\"rootfs|tmpfs|overlay|iso9660|squashfs\", mountpoint!~\".*(docker|containerd|kubelet|pods).*|/run.*\", job=~\"$job\", instance=~\"$node\"} / node_filesystem_size_bytes{fstype!~\"rootfs|tmpfs|overlay|iso9660|squashfs\", mountpoint!~\".*(docker|containerd|kubelet|pods).*|/run.*\", job=~\"$job\", instance=~\"$node\"})) * 100))",
           "interval": "30s",
           "legendFormat": "{{instance}} [{{mountpoint}}]",
           "refId": "A"
@@ -1987,7 +1987,7 @@
         "hide": 0,
         "includeAll": true,
         "label": "选择监控主机/节点",
-        "multi": false,
+        "multi": true,
         "name": "node",
         "options": [],
         "query": {
