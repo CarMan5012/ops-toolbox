@@ -1,0 +1,1619 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus 数据源",
+      "description": "请选择同时采集 kube-state-metrics 与 kubelet/cAdvisor 指标的 Prometheus 数据源",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    }
+  ],
+  "__elements": {},
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.0.0"
+    },
+    {
+      "type": "datasource",
+      "id": "prometheus",
+      "name": "Prometheus",
+      "version": "1.0.0"
+    },
+    {
+      "type": "panel",
+      "id": "stat",
+      "name": "Stat",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "timeseries",
+      "name": "Time series",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "table",
+      "name": "Table",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "gauge",
+      "name": "Gauge",
+      "version": ""
+    }
+  ],
+  "annotations": {
+    "list": []
+  },
+  "description": "查看所选 Pod 的运行状态、资源趋势和配置，快速定位异常。",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 100,
+      "title": "运行状态概览 / Status Overview",
+      "type": "row",
+      "description": "汇总 Pod 数量、就绪率、异常状态和时段内重启次数。"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "所选范围内的 Pod 数量，包含已完成任务。",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "unit": " 个",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#38bdf8",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 6,
+        "y": 1
+      },
+      "id": 1,
+      "pluginVersion": "10.0.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "count(max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"}))",
+          "refId": "A",
+          "format": "time_series",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "title": "Pod 总数 / Total Pods",
+      "type": "stat",
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      }
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Running、Pending、Unknown Pod 的就绪比例；向下取整显示，仅实际达到 100% 时为绿色。",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#ef4444",
+                "value": null
+              },
+              {
+                "color": "#f59e0b",
+                "value": 95
+              },
+              {
+                "color": "#10b981",
+                "value": 100
+              }
+            ]
+          },
+          "decimals": 0,
+          "noValue": "—",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 1
+      },
+      "id": 3,
+      "pluginVersion": "10.0.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "floor(100 * sum((max by (namespace, pod) (kube_pod_status_ready{namespace=~\"$namespace\",pod=~\"$pod\",condition=\"true\"})) and on (namespace, pod) (max by (namespace, pod) (kube_pod_status_phase{namespace=~\"$namespace\",pod=~\"$pod\",phase=~\"Running|Pending|Unknown\"} == 1))) / count(max by (namespace, pod) (kube_pod_status_phase{namespace=~\"$namespace\",pod=~\"$pod\",phase=~\"Running|Pending|Unknown\"} == 1)))",
+          "refId": "A",
+          "format": "time_series",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "title": "Pod 就绪率 / Readiness",
+      "type": "gauge",
+      "options": {
+        "minVizHeight": 10,
+        "minVizWidth": 10,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      }
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "所选时段内的容器重启次数合计。",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "unit": " 次",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#10b981",
+                "value": null
+              },
+              {
+                "color": "#f59e0b",
+                "value": 1
+              },
+              {
+                "color": "#ef4444",
+                "value": 5
+              }
+            ]
+          },
+          "decimals": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 19,
+        "y": 1
+      },
+      "id": 6,
+      "pluginVersion": "10.0.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "round(sum(clamp_min(increase(kube_pod_container_status_restarts_total{namespace=~\"$namespace\",pod=~\"$pod\"}[$__range]), 0)))",
+          "refId": "A",
+          "format": "time_series",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "title": "容器重启次数 / Restarts",
+      "type": "stat",
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      }
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "当前处于 Pending 阶段的 Pod 数量。",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "unit": " 个",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#38bdf8",
+                "value": null
+              },
+              {
+                "color": "#f59e0b",
+                "value": 1
+              },
+              {
+                "color": "#ef4444",
+                "value": 5
+              }
+            ]
+          },
+          "decimals": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 11,
+        "y": 1
+      },
+      "id": 4,
+      "pluginVersion": "10.0.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(max by (namespace, pod) (kube_pod_status_phase{namespace=~\"$namespace\",pod=~\"$pod\",phase=\"Pending\"}))",
+          "refId": "A",
+          "format": "time_series",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "title": "待启动 Pod / Pending",
+      "type": "stat",
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      }
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "当前处于 Failed 或 Unknown 阶段的 Pod 数量。",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "unit": " 个",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#10b981",
+                "value": null
+              },
+              {
+                "color": "#ef4444",
+                "value": 1
+              }
+            ]
+          },
+          "decimals": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 15,
+        "y": 1
+      },
+      "id": 5,
+      "pluginVersion": "10.0.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(max by (namespace, pod, phase) (kube_pod_status_phase{namespace=~\"$namespace\",pod=~\"$pod\",phase=~\"Failed|Unknown\"}))",
+          "refId": "A",
+          "format": "time_series",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "title": "失败或未知 Pod / Failed or Unknown",
+      "type": "stat",
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "id": 101,
+      "title": "CPU 与内存趋势 / Resource Trends",
+      "type": "row",
+      "description": "All 时按时段峰值各展示最多 10 个 Pod；手动选择时展示所选 Pod。"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "5 分钟平均 CPU 使用量，单位为核。图例显示末次非空值和时段峰值。",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "cores",
+          "min": 0,
+          "decimals": 2,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 0,
+        "y": 6
+      },
+      "id": 7,
+      "pluginVersion": "10.0.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "label_replace(label_join((sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\",container!=\"POD\"}[5m]))), \"focus_key\", \";\", \"namespace\", \"pod\"), \"dashboard_focus\", \"1\", \"focus_key\", `^${focus_cpu_pods:regex}$`) and on (dashboard_focus) label_replace(vector(1), \"dashboard_focus\", \"1\", \"__name__\", \".*\")",
+          "refId": "A",
+          "interval": "1m",
+          "legendFormat": "{{namespace}} / {{pod}}"
+        }
+      ],
+      "title": "CPU 使用趋势 / CPU Usage",
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "sortBy": "Last *",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Pod 内存工作集变化。图例显示末次非空值和时段峰值。",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "bytes",
+          "min": 0,
+          "decimals": 2,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 12,
+        "y": 6
+      },
+      "id": 8,
+      "pluginVersion": "10.0.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "label_replace(label_join((sum by (namespace, pod) (container_memory_working_set_bytes{namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\",container!=\"POD\"})), \"focus_key\", \";\", \"namespace\", \"pod\"), \"dashboard_focus\", \"1\", \"focus_key\", `^${focus_memory_pods:regex}$`) and on (dashboard_focus) label_replace(vector(1), \"dashboard_focus\", \"1\", \"__name__\", \".*\")",
+          "refId": "A",
+          "interval": "1m",
+          "legendFormat": "{{namespace}} / {{pod}}"
+        }
+      ],
+      "title": "内存工作集趋势 / Memory Working Set",
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "sortBy": "Last *",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 18
+      },
+      "id": 103,
+      "title": "异常定位与资源明细 / Diagnostics & Details",
+      "type": "row",
+      "description": "先查看需关注 Pod，再核对运行与资源明细。"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "列出待启动、失败、未知、运行中未就绪或有明确容器等待原因的 Pod；常规创建和初始化不单独视为异常。容器列用于定位，单个 Pod 可能多行。原因仅供排查；重启按所选时段统计，主机 IP 为节点 IP。",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "center",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#38bdf8",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "—"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pod"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 500
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "容器 / Container"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 220
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "阶段 / Phase"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Running": {
+                        "text": "运行中",
+                        "color": "#10b981"
+                      },
+                      "Pending": {
+                        "text": "待启动",
+                        "color": "#f59e0b"
+                      },
+                      "Succeeded": {
+                        "text": "已完成",
+                        "color": "#38bdf8"
+                      },
+                      "Failed": {
+                        "text": "失败",
+                        "color": "#ef4444"
+                      },
+                      "Unknown": {
+                        "text": "未知",
+                        "color": "#ef4444"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "等待原因 / Reason"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-": {
+                        "text": "—"
+                      },
+                      "ImagePullBackOff": {
+                        "text": "镜像拉取失败（ImagePullBackOff）",
+                        "color": "#ef4444"
+                      },
+                      "ErrImagePull": {
+                        "text": "镜像拉取错误（ErrImagePull）",
+                        "color": "#ef4444"
+                      },
+                      "CrashLoopBackOff": {
+                        "text": "反复崩溃（CrashLoopBackOff）",
+                        "color": "#ef4444"
+                      },
+                      "CreateContainerConfigError": {
+                        "text": "容器配置错误",
+                        "color": "#ef4444"
+                      },
+                      "PodNotReady": {
+                        "text": "Pod 未就绪",
+                        "color": "#f59e0b"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 320
+              },
+              {
+                "id": "custom.align",
+                "value": "left"
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "时段内重启 / Restarts"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "主机 IP / Host IP"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 180
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 19
+      },
+      "id": 12,
+      "pluginVersion": "10.0.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "label_join(((((((max by (namespace, pod, container, reason) (kube_pod_container_status_waiting_reason{namespace=~\"$namespace\",pod=~\"$pod\",reason!=\"\",reason!~\"ContainerCreating|PodInitializing\"} == 1)) * on (namespace, pod) group_left (phase) (max by (namespace, pod, phase) (kube_pod_status_phase{namespace=~\"$namespace\",pod=~\"$pod\"} == 1)))) or (label_replace(label_replace(((max by (namespace, pod, phase) (kube_pod_status_phase{namespace=~\"$namespace\",pod=~\"$pod\",phase=~\"Pending|Failed|Unknown\"} == 1)) unless on (namespace, pod) (max by (namespace, pod, container, reason) (kube_pod_container_status_waiting_reason{namespace=~\"$namespace\",pod=~\"$pod\",reason!=\"\",reason!~\"ContainerCreating|PodInitializing\"} == 1))), \"reason\", \"-\", \"pod\", \".*\"), \"container\", \"—\", \"pod\", \".*\")) or (label_replace(label_replace(((((max by (namespace, pod) (kube_pod_status_ready{namespace=~\"$namespace\",pod=~\"$pod\",condition=~\"false|unknown\"} == 1)) * on (namespace, pod) group_left (phase) (max by (namespace, pod, phase) (kube_pod_status_phase{namespace=~\"$namespace\",pod=~\"$pod\",phase=\"Running\"} == 1)))) unless on (namespace, pod) (max by (namespace, pod, container, reason) (kube_pod_container_status_waiting_reason{namespace=~\"$namespace\",pod=~\"$pod\",reason!=\"\",reason!~\"ContainerCreating|PodInitializing\"} == 1))), \"reason\", \"PodNotReady\", \"pod\", \".*\"), \"container\", \"—\", \"pod\", \".*\")))) * on (namespace, pod) group_left (node, host_ip) (max by (namespace, pod, node, host_ip) (label_replace(kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"}, \"host_ip\", \"—\", \"host_ip\", \"^$\")))), \"pod_key\", \" / \", \"namespace\", \"pod\")",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "Issue"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (pod_key) (label_join(((round(sum by (namespace, pod) (clamp_min(increase(kube_pod_container_status_restarts_total{namespace=~\"$namespace\",pod=~\"$pod\"}[$__range]), 0)))) and on (namespace, pod) (max by (namespace, pod) ((max by (namespace, pod, phase) (kube_pod_status_phase{namespace=~\"$namespace\",pod=~\"$pod\",phase=~\"Pending|Failed|Unknown\"} == 1)) or (max by (namespace, pod, container, reason) (kube_pod_container_status_waiting_reason{namespace=~\"$namespace\",pod=~\"$pod\",reason!=\"\",reason!~\"ContainerCreating|PodInitializing\"} == 1)) or (((max by (namespace, pod) (kube_pod_status_ready{namespace=~\"$namespace\",pod=~\"$pod\",condition=~\"false|unknown\"} == 1)) * on (namespace, pod) group_left (phase) (max by (namespace, pod, phase) (kube_pod_status_phase{namespace=~\"$namespace\",pod=~\"$pod\",phase=\"Running\"} == 1))))))), \"pod_key\", \" / \", \"namespace\", \"pod\"))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "Restart"
+        }
+      ],
+      "title": "需关注 Pod / Pods to Review",
+      "type": "table",
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "enablePagination": false,
+        "sortBy": [
+          {
+            "displayName": "命名空间 / Namespace",
+            "desc": false
+          },
+          {
+            "displayName": "Pod",
+            "desc": false
+          }
+        ],
+        "footer": {
+          "show": false
+        },
+        "frozenColumns": {
+          "left": 2
+        }
+      },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "pod_key",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "pattern": "^(namespace|pod|container|node|host_ip|phase|reason|Value #Restart)$"
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "namespace": 0,
+              "pod": 1,
+              "container": 2,
+              "node": 3,
+              "host_ip": 4,
+              "phase": 5,
+              "reason": 6,
+              "Value #Restart": 7
+            },
+            "renameByName": {
+              "namespace": "命名空间 / Namespace",
+              "pod": "Pod",
+              "node": "所在节点 / Node",
+              "phase": "阶段 / Phase",
+              "reason": "等待原因 / Reason",
+              "Value #Restart": "时段内重启 / Restarts",
+              "host_ip": "主机 IP / Host IP",
+              "container": "容器 / Container"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "**字段说明**\n- **实际**：CPU 为近期平均用量，内存为工作集。\n- **请求**：调度申请量；实际用量超过请求不一定异常。\n- **上限**：配置限额；未设置或无法确认完整限额时显示“—”。\n- **内存占上限**：工作集与 Pod 内存限额之比；80% 和 90% 为关注阈值，不能替代单容器 OOM 风险判断。\n\n**统计口径**\n请求和上限优先取 kube-scheduler，缺失时回退 kube-state-metrics；回退请求可能不含 init 容器、Pod 级资源及开销。主机 IP 为节点 IP；运行时长仅对 Running Pod 显示。",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "center",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#38bdf8",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "—"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pod"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 500
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "阶段 / Phase"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Running": {
+                        "text": "运行中",
+                        "color": "#10b981"
+                      },
+                      "Pending": {
+                        "text": "待启动",
+                        "color": "#f59e0b"
+                      },
+                      "Succeeded": {
+                        "text": "已完成",
+                        "color": "#38bdf8"
+                      },
+                      "Failed": {
+                        "text": "失败",
+                        "color": "#ef4444"
+                      },
+                      "Unknown": {
+                        "text": "未知",
+                        "color": "#ef4444"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU 实际 / Usage"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix:mCPU"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU 请求 / Request"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix:mCPU"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU 上限 / Limit"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix:mCPU"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "内存实际 / Usage"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "内存请求 / Request"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "内存上限 / Limit"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "时段内重启 / Restarts"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "内存占上限 / Limit %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#10b981",
+                      "value": null
+                    },
+                    {
+                      "color": "#f59e0b",
+                      "value": 80
+                    },
+                    {
+                      "color": "#ef4444",
+                      "value": 90
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "运行时长 / Uptime"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix:天"
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "启动时间 / Start Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocal"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "主机 IP / Host IP"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 180
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "id": 14,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "enablePagination": false,
+        "sortBy": [
+          {
+            "displayName": "命名空间 / Namespace",
+            "desc": false
+          },
+          {
+            "displayName": "Pod",
+            "desc": false
+          }
+        ],
+        "footer": {
+          "show": false
+        },
+        "frozenColumns": {
+          "left": 2
+        }
+      },
+      "pluginVersion": "10.0.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "label_join((max by (namespace, pod, node, host_ip) (label_replace(kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"}, \"host_ip\", \"—\", \"host_ip\", \"^$\"))), \"pod_key\", \" / \", \"namespace\", \"pod\")",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "Info"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (pod_key, phase) (label_join((max by (namespace, pod, phase) (kube_pod_status_phase{namespace=~\"$namespace\",pod=~\"$pod\"} == 1)), \"pod_key\", \" / \", \"namespace\", \"pod\"))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "Phase"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (pod_key) (label_join((clamp_min((time() - max by (namespace, pod) (kube_pod_start_time{namespace=~\"$namespace\",pod=~\"$pod\"} > 0)) / 86400, 0) and on (namespace, pod) (max by (namespace, pod) (kube_pod_status_phase{namespace=~\"$namespace\",pod=~\"$pod\",phase=\"Running\"} == 1))), \"pod_key\", \" / \", \"namespace\", \"pod\"))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "Uptime"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (pod_key) (label_join((1000 * max by (namespace, pod) (kube_pod_start_time{namespace=~\"$namespace\",pod=~\"$pod\"} > 0)), \"pod_key\", \" / \", \"namespace\", \"pod\"))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "Start"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (pod_key) (label_join((1000 * sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\",container!=\"POD\"}[$__rate_interval]))), \"pod_key\", \" / \", \"namespace\", \"pod\"))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "CPU"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (pod_key) (label_join((1000 * (((max by (namespace, pod) (kube_pod_resource_request{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"cpu\",unit=\"core\"})) > 0) or on (namespace, pod) ((sum by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_requests{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"cpu\",unit=\"core\"}))) > 0))), \"pod_key\", \" / \", \"namespace\", \"pod\"))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "CPUReq"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (pod_key) (label_join((1000 * (((max by (namespace, pod) (kube_pod_resource_limit{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"cpu\",unit=\"core\"}) > 0) and on (namespace, pod) ((count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_limits{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"cpu\",unit=\"core\"} > 0)) == on (namespace, pod) count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_info{namespace=~\"$namespace\",pod=~\"$pod\"}))) and on (namespace, pod) ((count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_init_container_resource_limits{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"cpu\",unit=\"core\"} > 0)) == on (namespace, pod) count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_init_container_info{namespace=~\"$namespace\",pod=~\"$pod\"}))) or on (namespace, pod) (max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"}) unless on (namespace, pod) count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_init_container_info{namespace=~\"$namespace\",pod=~\"$pod\"})))))) or on (namespace, pod) ((sum by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_limits{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"cpu\",unit=\"core\"})) > 0) and on (namespace, pod) (count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_limits{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"cpu\",unit=\"core\"} > 0)) == on (namespace, pod) count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_info{namespace=~\"$namespace\",pod=~\"$pod\"}))) and on (namespace, pod) (max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"}) unless on (namespace, pod) count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_init_container_info{namespace=~\"$namespace\",pod=~\"$pod\"})))))), \"pod_key\", \" / \", \"namespace\", \"pod\"))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "CPULimit"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (pod_key) (label_join((sum by (namespace, pod) (container_memory_working_set_bytes{namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\",container!=\"POD\"})), \"pod_key\", \" / \", \"namespace\", \"pod\"))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "Memory"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (pod_key) (label_join((((max by (namespace, pod) (kube_pod_resource_request{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"memory\",unit=\"byte\"})) > 0) or on (namespace, pod) ((sum by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_requests{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"memory\",unit=\"byte\"}))) > 0)), \"pod_key\", \" / \", \"namespace\", \"pod\"))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "MemReq"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (pod_key) (label_join(((((max by (namespace, pod) (kube_pod_resource_limit{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"memory\",unit=\"byte\"}) > 0) and on (namespace, pod) ((count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_limits{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"memory\",unit=\"byte\"} > 0)) == on (namespace, pod) count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_info{namespace=~\"$namespace\",pod=~\"$pod\"}))) and on (namespace, pod) ((count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_init_container_resource_limits{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"memory\",unit=\"byte\"} > 0)) == on (namespace, pod) count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_init_container_info{namespace=~\"$namespace\",pod=~\"$pod\"}))) or on (namespace, pod) (max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"}) unless on (namespace, pod) count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_init_container_info{namespace=~\"$namespace\",pod=~\"$pod\"})))))) or on (namespace, pod) ((sum by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_limits{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"memory\",unit=\"byte\"})) > 0) and on (namespace, pod) (count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_limits{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"memory\",unit=\"byte\"} > 0)) == on (namespace, pod) count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_info{namespace=~\"$namespace\",pod=~\"$pod\"}))) and on (namespace, pod) (max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"}) unless on (namespace, pod) count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_init_container_info{namespace=~\"$namespace\",pod=~\"$pod\"})))))), \"pod_key\", \" / \", \"namespace\", \"pod\"))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "MemLimit"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (pod_key) (label_join((100 * (sum by (namespace, pod) (container_memory_working_set_bytes{namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\",container!=\"POD\"})) / on (namespace, pod) (((max by (namespace, pod) (kube_pod_resource_limit{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"memory\",unit=\"byte\"}) > 0) and on (namespace, pod) ((count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_limits{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"memory\",unit=\"byte\"} > 0)) == on (namespace, pod) count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_info{namespace=~\"$namespace\",pod=~\"$pod\"}))) and on (namespace, pod) ((count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_init_container_resource_limits{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"memory\",unit=\"byte\"} > 0)) == on (namespace, pod) count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_init_container_info{namespace=~\"$namespace\",pod=~\"$pod\"}))) or on (namespace, pod) (max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"}) unless on (namespace, pod) count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_init_container_info{namespace=~\"$namespace\",pod=~\"$pod\"})))))) or on (namespace, pod) ((sum by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_limits{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"memory\",unit=\"byte\"})) > 0) and on (namespace, pod) (count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_limits{namespace=~\"$namespace\",pod=~\"$pod\",resource=\"memory\",unit=\"byte\"} > 0)) == on (namespace, pod) count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_info{namespace=~\"$namespace\",pod=~\"$pod\"}))) and on (namespace, pod) (max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"}) unless on (namespace, pod) count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_init_container_info{namespace=~\"$namespace\",pod=~\"$pod\"})))))), \"pod_key\", \" / \", \"namespace\", \"pod\"))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "MemLimitPct"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (pod_key) (label_join((round(sum by (namespace, pod) (clamp_min(increase(kube_pod_container_status_restarts_total{namespace=~\"$namespace\",pod=~\"$pod\"}[$__range]), 0)))), \"pod_key\", \" / \", \"namespace\", \"pod\"))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "Restart"
+        }
+      ],
+      "title": "Pod 运行与资源明细 / Pod Resource Details",
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "pod_key",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "pattern": "^(namespace|pod|node|host_ip|phase|Value #CPU|Value #CPUReq|Value #CPULimit|Value #Memory|Value #MemReq|Value #MemLimit|Value #MemLimitPct|Value #Uptime|Value #Start|Value #Restart)$"
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "namespace": 0,
+              "pod": 1,
+              "node": 2,
+              "phase": 4,
+              "Value #CPU": 7,
+              "Value #CPUReq": 8,
+              "Value #CPULimit": 9,
+              "Value #Memory": 10,
+              "Value #MemReq": 11,
+              "Value #MemLimit": 12,
+              "Value #MemLimitPct": 13,
+              "Value #Restart": 14,
+              "Value #Uptime": 5,
+              "Value #Start": 6,
+              "host_ip": 3
+            },
+            "renameByName": {
+              "namespace": "命名空间 / Namespace",
+              "pod": "Pod",
+              "node": "所在节点 / Node",
+              "phase": "阶段 / Phase",
+              "Value #CPU": "CPU 实际 / Usage",
+              "Value #CPUReq": "CPU 请求 / Request",
+              "Value #CPULimit": "CPU 上限 / Limit",
+              "Value #Memory": "内存实际 / Usage",
+              "Value #MemReq": "内存请求 / Request",
+              "Value #MemLimit": "内存上限 / Limit",
+              "Value #MemLimitPct": "内存占上限 / Limit %",
+              "Value #Restart": "时段内重启 / Restarts",
+              "Value #Uptime": "运行时长 / Uptime",
+              "Value #Start": "启动时间 / Start Time",
+              "host_ip": "主机 IP / Host IP"
+            }
+          }
+        }
+      ],
+      "type": "table"
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "style": "dark",
+  "tags": [
+    "Kubernetes",
+    "Pod",
+    "Prometheus"
+  ],
+  "templating": {
+    "list": [
+      {
+        "allValue": "",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "label_values(kube_pod_info, namespace)",
+        "description": "选择查看范围；All 为全部命名空间。",
+        "hide": 0,
+        "includeAll": true,
+        "label": "命名空间",
+        "multi": true,
+        "name": "namespace",
+        "options": [],
+        "query": {
+          "query": "label_values(kube_pod_info, namespace)",
+          "refId": "namespaceVariableQuery"
+        },
+        "refresh": 2,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": "",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "label_values(kube_pod_info{namespace=~\"$namespace\"}, pod)",
+        "description": "可多选；All 查看全部。趋势图分别展示峰值最高的最多 10 个 Pod。",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Pod",
+        "multi": true,
+        "name": "pod",
+        "options": [],
+        "query": {
+          "query": "label_values(kube_pod_info{namespace=~\"$namespace\"}, pod)",
+          "refId": "podVariableQuery"
+        },
+        "refresh": 2,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": "",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "query_result(label_join((((topk(10, max_over_time((sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{namespace=~\"$namespace\",pod!=\"\",container!=\"\",container!=\"POD\"}[5m])))[$__range:1m]))) and on () (count(max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\"})) == count(max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"})))) or ((max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"})) and on () (count(max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\"})) != count(max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"}))))), \"focus_key\", \";\", \"namespace\", \"pod\"))",
+        "description": "",
+        "hide": 2,
+        "includeAll": true,
+        "label": "CPU 趋势 Pod",
+        "multi": true,
+        "name": "focus_cpu_pods",
+        "options": [],
+        "query": {
+          "query": "query_result(label_join((((topk(10, max_over_time((sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{namespace=~\"$namespace\",pod!=\"\",container!=\"\",container!=\"POD\"}[5m])))[$__range:1m]))) and on () (count(max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\"})) == count(max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"})))) or ((max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"})) and on () (count(max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\"})) != count(max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"}))))), \"focus_key\", \";\", \"namespace\", \"pod\"))",
+          "refId": "focus_cpu_podsVariableQuery"
+        },
+        "refresh": 2,
+        "regex": "/focus_key=\"([^\"]+)\"/",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": "",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "query_result(label_join((((topk(10, max_over_time((sum by (namespace, pod) (container_memory_working_set_bytes{namespace=~\"$namespace\",pod!=\"\",container!=\"\",container!=\"POD\"}))[$__range:1m]))) and on () (count(max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\"})) == count(max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"})))) or ((max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"})) and on () (count(max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\"})) != count(max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"}))))), \"focus_key\", \";\", \"namespace\", \"pod\"))",
+        "description": "",
+        "hide": 2,
+        "includeAll": true,
+        "label": "内存趋势 Pod",
+        "multi": true,
+        "name": "focus_memory_pods",
+        "options": [],
+        "query": {
+          "query": "query_result(label_join((((topk(10, max_over_time((sum by (namespace, pod) (container_memory_working_set_bytes{namespace=~\"$namespace\",pod!=\"\",container!=\"\",container!=\"POD\"}))[$__range:1m]))) and on () (count(max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\"})) == count(max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"})))) or ((max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"})) and on () (count(max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\"})) != count(max by (namespace, pod) (kube_pod_info{namespace=~\"$namespace\",pod=~\"$pod\"}))))), \"focus_key\", \";\", \"namespace\", \"pod\"))",
+          "refId": "focus_memory_podsVariableQuery"
+        },
+        "refresh": 2,
+        "regex": "/focus_key=\"([^\"]+)\"/",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "30s",
+      "1m",
+      "5m",
+      "15m"
+    ]
+  },
+  "timezone": "browser",
+  "title": "Pod 运行状态与资源监控 / Pod Status & Resource Monitoring",
+  "uid": "kubernetes-pod-monitor",
+  "version": 1,
+  "weekStart": ""
+}
