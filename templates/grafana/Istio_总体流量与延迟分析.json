@@ -1,14 +1,4 @@
 {
-  "__inputs": [
-    {
-      "name": "DS_PROMETHEUS",
-      "label": "Prometheus 数据源",
-      "description": "请选择采集 Istio 标准指标的 Prometheus；资源分析还需 cAdvisor 与 kube-state-metrics。",
-      "type": "datasource",
-      "pluginId": "prometheus",
-      "pluginName": "Prometheus"
-    }
-  ],
   "__requires": [
     {
       "type": "grafana",
@@ -101,7 +91,10 @@
       "type": "stat",
       "title": "请求速率",
       "description": "每秒服务调用次数，使用自适应滑动窗口。流量高低本身不表示故障。",
-      "datasource": "${DS_PROMETHEUS}",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "gridPos": {
         "x": 0,
         "y": 1,
@@ -167,7 +160,10 @@
       "type": "stat",
       "title": "请求成功率",
       "description": "HTTP 非 gRPC：2xx / 3xx；gRPC：HTTP 2xx 且 grpc_response_status=0。除以全部请求。4xx、5xx、状态码 0 和未知状态均不算成功；不是业务交易成功率。 颜色阈值为展示参考，不是官方承诺或已配置的告警。",
-      "datasource": "${DS_PROMETHEUS}",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "gridPos": {
         "x": 4,
         "y": 1,
@@ -250,7 +246,10 @@
       "type": "stat",
       "title": "5xx 错误率",
       "description": "HTTP 状态码 5xx 的请求占全部请求比例；不覆盖全部 gRPC 失败。仅在总请求存在时补齐缺失错误序列为 0。 颜色阈值为展示参考，不是官方承诺或已配置的告警。",
-      "datasource": "${DS_PROMETHEUS}",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "gridPos": {
         "x": 8,
         "y": 1,
@@ -333,7 +332,10 @@
       "type": "stat",
       "title": "P95 响应延迟",
       "description": "P95：估算 95% 的调用耗时不超过此值，仍有约 5% 更慢；不是最大耗时。 颜色阈值为展示参考，不是官方承诺或已配置的告警。",
-      "datasource": "${DS_PROMETHEUS}",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "gridPos": {
         "x": 12,
         "y": 1,
@@ -415,7 +417,10 @@
       "type": "stat",
       "title": "P99 响应延迟",
       "description": "P99：估算 99% 的调用耗时不超过此值，用于观察少量极慢请求；基于直方图估算。 颜色阈值为展示参考，不是官方承诺或已配置的告警。",
-      "datasource": "${DS_PROMETHEUS}",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "gridPos": {
         "x": 16,
         "y": 1,
@@ -497,7 +502,10 @@
       "type": "stat",
       "title": "累计请求量",
       "description": "整个时间选择范围内的调用次数估算值，计数器重置由 increase 处理；不是独立用户数或订单数。",
-      "datasource": "${DS_PROMETHEUS}",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "gridPos": {
         "x": 20,
         "y": 1,
@@ -576,7 +584,10 @@
       "type": "timeseries",
       "title": "请求速率趋势",
       "description": "总量与 5xx 请求速率对照；中断保留断点，不跨缺失数据连线。",
-      "datasource": "${DS_PROMETHEUS}",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "gridPos": {
         "x": 0,
         "y": 6,
@@ -704,7 +715,10 @@
       "type": "timeseries",
       "title": "响应延迟分位数",
       "description": "P50 反映中位耗时；P95、P99 观察慢请求。全局分位数先汇总直方图桶后计算，不平均各服务分位数。",
-      "datasource": "${DS_PROMETHEUS}",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "gridPos": {
         "x": 12,
         "y": 6,
@@ -855,7 +869,10 @@
       "type": "timeseries",
       "title": "请求错误率趋势",
       "description": "4xx、5xx 和无有效 HTTP 响应占全部调用；gRPC 失败率仅以 gRPC 请求为分母，可能与 HTTP 错误重叠，不可相加。",
-      "datasource": "${DS_PROMETHEUS}",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "gridPos": {
         "x": 0,
         "y": 13,
@@ -1029,7 +1046,10 @@
       "type": "piechart",
       "title": "HTTP 响应状态码分布",
       "description": "按所选时段调用增量统计 HTTP 状态；gRPC 通常也有 HTTP 200，不能据此判断 gRPC 成功。状态码 0 表示没有有效 HTTP 响应。 展示当前筛选与所选时段内实际采集到的全部状态码，不限定 200；未采集到的状态码不补造记录。颜色：1xx 灰色、2xx 绿色、3xx 蓝色、4xx 橙色、5xx 红色、0 紫色。零次请求没有可见扇区。",
-      "datasource": "${DS_PROMETHEUS}",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "gridPos": {
         "x": 16,
         "y": 13,
@@ -1204,7 +1224,10 @@
           "type": "table",
           "title": "工作负载请求速率排行",
           "description": "当前时刻前 10 名，按集群 / 命名空间 / 工作负载区分同名对象；只展示有有效数值的对象。慢请求排名需结合调用量判断。 条形长度用于当前列表内相对比较，不表示容量利用率。",
-          "datasource": "${DS_PROMETHEUS}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "gridPos": {
             "x": 0,
             "y": 20,
@@ -1324,7 +1347,10 @@
           "type": "table",
           "title": "工作负载 P95 延迟排行",
           "description": "当前时刻前 10 名，按集群 / 命名空间 / 工作负载区分同名对象；只展示有有效数值的对象。慢请求排名需结合调用量判断。 条形长度用于当前列表内相对比较，不表示容量利用率。",
-          "datasource": "${DS_PROMETHEUS}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "gridPos": {
             "x": 12,
             "y": 20,
@@ -1444,7 +1470,10 @@
           "type": "table",
           "title": "工作负载健康明细",
           "description": "默认按 5xx 错误率降序；结合成功率、响应耗时与请求量确认影响范围。横线表示无法计算。对象标识含集群 / 命名空间 / 工作负载。",
-          "datasource": "${DS_PROMETHEUS}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "gridPos": {
             "x": 0,
             "y": 25,
@@ -1803,7 +1832,10 @@
           "type": "table",
           "title": "服务调用明细｜已识别调用关系",
           "description": "每行表示一条调用关系，从左到右阅读：调用方向被调用服务发起请求。例如 grafana → prometheus-k8s、20 次/秒，表示该统计窗口内平均每秒约 20 次调用。每秒请求数按当前自适应窗口计算，并非所选时段的累计次数；数量高低不代表健康状态。按每秒请求数降序展示前 10 条，过滤调用方命名空间、调用方工作负载、目标命名空间、目标工作负载或目标服务为 unknown、空字符串或缺失的记录。过滤仅作用于本明细，不改变概览的请求量与成功率。无结果表示没有符合条件的活跃调用关系，不能据此判断没有流量。被调用服务保留完整名称以区分同名服务，支持查看单元格完整内容；集群放在后续列。顶部筛选作用于被调用方工作负载。",
-          "datasource": "${DS_PROMETHEUS}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "gridPos": {
             "x": 0,
             "y": 21,
@@ -2008,7 +2040,10 @@
           "type": "timeseries",
           "title": "容器 CPU 使用量",
           "description": "统计范围：跟随顶部“命名空间”，展示该范围内全部 Pod，不受“工作负载”筛选影响。CPU、内存来自 cAdvisor，重启来自 kube-state-metrics；缺采集时为空。多集群数据源须先按实际资源集群标签增加筛选。Top 8 随时间变化，整段图例可能超过 8 个。",
-          "datasource": "${DS_PROMETHEUS}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "gridPos": {
             "x": 0,
             "y": 22,
@@ -2100,7 +2135,10 @@
           "type": "timeseries",
           "title": "容器内存工作集",
           "description": "统计范围：跟随顶部“命名空间”，展示该范围内全部 Pod，不受“工作负载”筛选影响。CPU、内存来自 cAdvisor，重启来自 kube-state-metrics；缺采集时为空。多集群数据源须先按实际资源集群标签增加筛选。Top 8 随时间变化，整段图例可能超过 8 个。",
-          "datasource": "${DS_PROMETHEUS}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "gridPos": {
             "x": 8,
             "y": 22,
@@ -2192,7 +2230,10 @@
           "type": "timeseries",
           "title": "容器重启次数｜滚动 15 分钟",
           "description": "统计范围：跟随顶部“命名空间”，展示该范围内全部 Pod，不受“工作负载”筛选影响。CPU、内存来自 cAdvisor，重启来自 kube-state-metrics；缺采集时为空。多集群数据源须先按实际资源集群标签增加筛选。Top 8 随时间变化，整段图例可能超过 8 个。",
-          "datasource": "${DS_PROMETHEUS}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "gridPos": {
             "x": 16,
             "y": 22,
@@ -2298,7 +2339,10 @@
           "type": "gauge",
           "title": "mTLS 请求占比",
           "description": "当前服务端观测到使用 mTLS 的请求比例。仅反映所选请求，不等于全网连接覆盖率或安全合规结论；无流量不能判定。",
-          "datasource": "${DS_PROMETHEUS}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "gridPos": {
             "x": 0,
             "y": 23,
@@ -2359,7 +2403,10 @@
           "type": "timeseries",
           "title": "xDS 配置推送延迟 P95",
           "description": "控制面范围：当前 Prometheus 中所有 Istiod，不受业务与资源筛选影响。按配置类型分组，单位秒；无推送时可能无法计算。",
-          "datasource": "${DS_PROMETHEUS}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "gridPos": {
             "x": 6,
             "y": 23,
@@ -2451,7 +2498,10 @@
           "type": "timeseries",
           "title": "xDS 配置推送错误速率",
           "description": "采用 Istio pilot_xds_pushes 的构建 / 发送错误类型，每秒错误数。此面板不代表 Envoy NACK 拒绝数。旧版或未暴露该指标时为空，请核对运行版本。",
-          "datasource": "${DS_PROMETHEUS}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "gridPos": {
             "x": 15,
             "y": 23,
@@ -2557,7 +2607,10 @@
           "type": "timeseries",
           "title": "TCP 收发吞吐",
           "description": "采用服务端观测，跟随顶部命名空间与工作负载筛选；包含数据源中全部集群。仅统计暴露对应 TCP 指标的流量；HTTP 请求指标不能替代 TCP 指标。",
-          "datasource": "${DS_PROMETHEUS}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "gridPos": {
             "x": 0,
             "y": 24,
@@ -2657,7 +2710,10 @@
           "type": "timeseries",
           "title": "TCP 连接速率",
           "description": "采用服务端观测，跟随顶部命名空间与工作负载筛选；包含数据源中全部集群。仅统计暴露对应 TCP 指标的流量；HTTP 请求指标不能替代 TCP 指标。",
-          "datasource": "${DS_PROMETHEUS}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "gridPos": {
             "x": 12,
             "y": 24,
@@ -2762,14 +2818,32 @@
   "templating": {
     "list": [
       {
+        "name": "DS_PROMETHEUS",
+        "label": "Prometheus 数据源",
+        "type": "datasource",
+        "query": "prometheus",
+        "refresh": 1,
+        "current": {},
+        "options": [],
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "skipUrlSync": false
+      },
+      {
         "name": "namespace",
         "label": "命名空间",
         "type": "query",
-        "datasource": "${DS_PROMETHEUS}",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
         "definition": "label_values({__name__=~\"istio_requests_total|istio_tcp_sent_bytes_total|istio_tcp_received_bytes_total|istio_tcp_connections_opened_total|istio_tcp_connections_closed_total\",reporter=\"destination\",destination_workload_namespace!=\"\"}, destination_workload_namespace)",
         "query": {
           "query": "label_values({__name__=~\"istio_requests_total|istio_tcp_sent_bytes_total|istio_tcp_received_bytes_total|istio_tcp_connections_opened_total|istio_tcp_connections_closed_total\",reporter=\"destination\",destination_workload_namespace!=\"\"}, destination_workload_namespace)",
-          "refId": "Variable-namespace"
+          "refId": "PrometheusVariableQueryEditor-VariableQuery",
+          "qryType": 1
         },
         "includeAll": true,
         "allValue": ".*",
@@ -2788,11 +2862,15 @@
         "name": "workload",
         "label": "工作负载",
         "type": "query",
-        "datasource": "${DS_PROMETHEUS}",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
         "definition": "label_values({__name__=~\"istio_requests_total|istio_tcp_sent_bytes_total|istio_tcp_received_bytes_total|istio_tcp_connections_opened_total|istio_tcp_connections_closed_total\",reporter=\"destination\",destination_workload_namespace=~\"${namespace:regex}\",destination_workload!=\"\"}, destination_workload)",
         "query": {
           "query": "label_values({__name__=~\"istio_requests_total|istio_tcp_sent_bytes_total|istio_tcp_received_bytes_total|istio_tcp_connections_opened_total|istio_tcp_connections_closed_total\",reporter=\"destination\",destination_workload_namespace=~\"${namespace:regex}\",destination_workload!=\"\"}, destination_workload)",
-          "refId": "Variable-workload"
+          "refId": "PrometheusVariableQueryEditor-VariableQuery",
+          "qryType": 1
         },
         "includeAll": true,
         "allValue": ".*",
@@ -2838,8 +2916,8 @@
     ]
   },
   "timezone": "browser",
-  "title": "Istio 总体流量与延迟分析",
-  "uid": "istio-traffic-cn-v5",
-  "version": 2,
+  "title": "Istio 总体流量与延迟分析（Grafana 12 修复版）",
+  "uid": "istio-traffic-cn-v12-fix",
+  "version": 1,
   "description": "Istio 服务网格流量、响应延迟与工作负载健康分析。采用服务端观测口径，提供中文指标说明；顶部按命名空间和工作负载筛选；资源仅跟随命名空间，控制面覆盖全数据源。"
 }

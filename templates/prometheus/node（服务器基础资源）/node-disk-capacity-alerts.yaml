@@ -1,0 +1,140 @@
+# 本地磁盘容量告警：按服务器及挂载点告警，排除 NFS 和内存文件系统
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: node-disk-capacity-alerts
+  namespace: monitoring
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: 节点资源.磁盘容量
+      rules:
+        # 本地磁盘：按服务器及挂载点告警，排除 NFS 和内存文件系统
+        # 触发条件：使用率 ≥85%，持续 5m。
+        - alert: 节点本地磁盘使用率过高
+          expr: |-
+            ((100 * (1 - node_filesystem_avail_bytes{fstype!~"nfs|nfs4|tmpfs"} / node_filesystem_size_bytes{fstype!~"nfs|nfs4|tmpfs"})) >= 85)
+            and (node_filesystem_readonly == 0)
+            and (node_filesystem_size_bytes > 0)
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "节点本地磁盘使用率过高（警告）"
+            description: |-
+              节点：{{ $labels.instance }}
+              采集任务：{{ $labels.job }}
+              磁盘设备：{{ $labels.device }}
+              挂载目录：{{ $labels.mountpoint }}
+              文件系统：{{ $labels.fstype }}
+              当前使用率：{{ printf "%.2f" $value }}%
+              触发条件：使用率 ≥85%，持续 5m。
+              处理建议：使用 df -hT {{ $labels.device }} 查看容量与文件系统类型，然后使用 du -xhd1 {{ $labels.mountpoint }} 定位增长来源。
+        # 触发条件：使用率 ≥95%，持续 2m。
+        - alert: 节点本地磁盘使用率过高
+          expr: |-
+            ((100 * (1 - node_filesystem_avail_bytes{fstype!~"nfs|nfs4|tmpfs"} / node_filesystem_size_bytes{fstype!~"nfs|nfs4|tmpfs"})) >= 95)
+            and (node_filesystem_readonly == 0)
+            and (node_filesystem_size_bytes > 0)
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "节点本地磁盘使用率过高（严重）"
+            description: |-
+              节点：{{ $labels.instance }}
+              采集任务：{{ $labels.job }}
+              磁盘设备：{{ $labels.device }}
+              挂载目录：{{ $labels.mountpoint }}
+              文件系统：{{ $labels.fstype }}
+              当前使用率：{{ printf "%.2f" $value }}%
+              触发条件：使用率 ≥95%，持续 2m。
+              处理建议：使用 df -hT {{ $labels.device }} 查看容量与文件系统类型，然后使用 du -xhd1 {{ $labels.mountpoint }} 定位增长来源。
+        # 触发条件：剩余空间 <50 GiB 且使用率 ≥80%，持续 5m。
+        - alert: 节点本地磁盘剩余空间不足
+          expr: |-
+            ((node_filesystem_avail_bytes{fstype!~"nfs|nfs4|tmpfs"} / 1073741824) < 50)
+            and ((100 * (1 - node_filesystem_avail_bytes{fstype!~"nfs|nfs4|tmpfs"} / node_filesystem_size_bytes{fstype!~"nfs|nfs4|tmpfs"})) >= 80)
+            and (node_filesystem_readonly == 0)
+            and (node_filesystem_size_bytes > 0)
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "节点本地磁盘剩余空间不足（警告）"
+            description: |-
+              节点：{{ $labels.instance }}
+              采集任务：{{ $labels.job }}
+              磁盘设备：{{ $labels.device }}
+              挂载目录：{{ $labels.mountpoint }}
+              文件系统：{{ $labels.fstype }}
+              剩余空间：{{ printf "%.2f" $value }} GiB
+              触发条件：剩余空间 <50 GiB 且使用率 ≥80%，持续 5m。
+              处理建议：使用 df -hT {{ $labels.device }} 查看容量与文件系统类型，然后使用 du -xhd1 {{ $labels.mountpoint }} 定位增长来源。
+        # 触发条件：剩余空间 <20 GiB 且使用率 ≥90%，持续 2m。
+        - alert: 节点本地磁盘剩余空间不足
+          expr: |-
+            ((node_filesystem_avail_bytes{fstype!~"nfs|nfs4|tmpfs"} / 1073741824) < 20)
+            and ((100 * (1 - node_filesystem_avail_bytes{fstype!~"nfs|nfs4|tmpfs"} / node_filesystem_size_bytes{fstype!~"nfs|nfs4|tmpfs"})) >= 90)
+            and (node_filesystem_readonly == 0)
+            and (node_filesystem_size_bytes > 0)
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "节点本地磁盘剩余空间不足（严重）"
+            description: |-
+              节点：{{ $labels.instance }}
+              采集任务：{{ $labels.job }}
+              磁盘设备：{{ $labels.device }}
+              挂载目录：{{ $labels.mountpoint }}
+              文件系统：{{ $labels.fstype }}
+              剩余空间：{{ printf "%.2f" $value }} GiB
+              触发条件：剩余空间 <20 GiB 且使用率 ≥90%，持续 2m。
+              处理建议：使用 df -hT {{ $labels.device }} 查看容量与文件系统类型，然后使用 du -xhd1 {{ $labels.mountpoint }} 定位增长来源。
+        # 触发条件：使用率 ≥80%，近 6 小时可用空间趋势预计 24 小时内耗尽，持续 30m。
+        - alert: 节点本地磁盘容量预计耗尽
+          expr: |-
+            ((100 * (1 - node_filesystem_avail_bytes{fstype!~"nfs|nfs4|tmpfs"} / node_filesystem_size_bytes{fstype!~"nfs|nfs4|tmpfs"})) >= 80)
+            and (predict_linear(node_filesystem_avail_bytes{fstype!~"nfs|nfs4|tmpfs"}[6h], 24 * 3600) < 0)
+            and (node_filesystem_readonly == 0)
+            and (node_filesystem_size_bytes > 0)
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "节点本地磁盘容量预计24 小时内耗尽"
+            description: |-
+              节点：{{ $labels.instance }}
+              采集任务：{{ $labels.job }}
+              磁盘设备：{{ $labels.device }}
+              挂载目录：{{ $labels.mountpoint }}
+              文件系统：{{ $labels.fstype }}
+              当前使用率：{{ printf "%.2f" $value }}%
+              触发条件：使用率 ≥80%，近 6 小时可用空间趋势预计 24 小时内耗尽，持续 30m。
+              说明：线性估算可能受批量写入或清理影响，请核对实际增长趋势。
+              处理建议：使用 df -hT {{ $labels.device }} 查看容量与文件系统类型，然后使用 du -xhd1 {{ $labels.mountpoint }} 定位增长来源。
+        # 触发条件：使用率 ≥85%，近 6 小时可用空间趋势预计 4 小时内耗尽，持续 10m。
+        - alert: 节点本地磁盘容量预计耗尽
+          expr: |-
+            ((100 * (1 - node_filesystem_avail_bytes{fstype!~"nfs|nfs4|tmpfs"} / node_filesystem_size_bytes{fstype!~"nfs|nfs4|tmpfs"})) >= 85)
+            and (predict_linear(node_filesystem_avail_bytes{fstype!~"nfs|nfs4|tmpfs"}[6h], 4 * 3600) < 0)
+            and (node_filesystem_readonly == 0)
+            and (node_filesystem_size_bytes > 0)
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "节点本地磁盘容量预计4 小时内耗尽"
+            description: |-
+              节点：{{ $labels.instance }}
+              采集任务：{{ $labels.job }}
+              磁盘设备：{{ $labels.device }}
+              挂载目录：{{ $labels.mountpoint }}
+              文件系统：{{ $labels.fstype }}
+              当前使用率：{{ printf "%.2f" $value }}%
+              触发条件：使用率 ≥85%，近 6 小时可用空间趋势预计 4 小时内耗尽，持续 10m。
+              说明：线性估算可能受批量写入或清理影响，请核对实际增长趋势。
+              处理建议：使用 df -hT {{ $labels.device }} 查看容量与文件系统类型，然后使用 du -xhd1 {{ $labels.mountpoint }} 定位增长来源。

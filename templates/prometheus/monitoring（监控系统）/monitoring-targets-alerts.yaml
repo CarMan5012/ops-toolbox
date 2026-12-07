@@ -1,0 +1,42 @@
+# 监控目标和 Node Exporter 采集器健康告警。
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: monitoring-targets-alerts
+  namespace: monitoring
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+  - name: 监控系统.采集健康
+    rules:
+    # 触发条件：Prometheus 连续 5 分钟无法抓取该目标。
+    - alert: 监控目标采集失败
+      expr: up == 0
+      for: 5m
+      labels:
+        severity: warning
+        category: monitoring
+      annotations:
+        summary: 监控目标连续采集失败
+        description: |-
+          采集任务：{{ $labels.job }}
+          目标：{{ $labels.instance }}
+          触发条件：Prometheus 连续 5 分钟无法抓取该目标。
+          处理建议：使用 kubectl get pods -A 核对目标实例状态，然后使用 curl -s {{ $labels.instance }}/metrics 检查抓取返回。
+    # 触发条件：核心采集器连续 5 分钟返回失败状态；可选采集器单独核查覆盖范围。
+    - alert: NodeExporter采集器失败
+      expr: node_scrape_collector_success{collector=~"cpu|diskstats|filesystem|meminfo|vmstat"} == 0
+      for: 5m
+      labels:
+        severity: warning
+        category: monitoring
+      annotations:
+        summary: Node Exporter 采集器持续失败
+        description: |-
+          节点：{{ $labels.instance }}
+          采集任务：{{ $labels.job }}
+          采集器：{{ $labels.collector }}
+          触发条件：核心采集器连续 5 分钟返回失败状态；pressure 和 mountstats 不纳入本规则。
+          处理建议：使用 journalctl -u node_exporter 查看采集器日志，然后使用 mount | grep -E '/proc|/sys' 检查挂载状态。

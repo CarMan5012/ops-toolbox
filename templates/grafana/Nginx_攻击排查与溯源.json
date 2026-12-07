@@ -1,0 +1,1760 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_LOKI",
+      "label": "Loki（导入时请选择你的 Loki 数据源）",
+      "description": "用于安全监控的 Loki 数据源",
+      "type": "datasource",
+      "pluginId": "loki",
+      "pluginName": "Loki"
+    }
+  ],
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.0.0"
+    },
+    {
+      "type": "datasource",
+      "id": "loki",
+      "name": "Loki",
+      "version": "1.0.0"
+    },
+    {
+      "type": "panel",
+      "id": "stat",
+      "name": "stat",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "timeseries",
+      "name": "timeseries",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "table",
+      "name": "table",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "logs",
+      "name": "logs",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "piechart",
+      "name": "piechart",
+      "version": ""
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [
+    {
+      "asDropdown": false,
+      "icon": "external link",
+      "includeVars": true,
+      "keepTime": true,
+      "targetBlank": false,
+      "title": "← 返回态势总览",
+      "tooltip": "保留当前时间范围、命名空间和应用筛选",
+      "type": "link",
+      "url": "/d/nginx-threat-hunt-gdbhsh-v3/nginx-threat-overview"
+    }
+  ],
+  "liveNow": false,
+  "panels": [
+    {
+      "id": 16,
+      "title": "疑似事件原始日志 · 所选时段",
+      "description": "展示所选时间范围内命中规则的原始 Nginx JSON 日志，按时间倒序排列。六组互斥规则每组最多返回 50 行；总览页的疑似事件数可能大于可见日志行数，访问日志不能单独证明入侵成功。",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` |~ `(?i)\"url\":\"[^\"]*(/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema)` | json | __error__=\"\" | label_format attack_type=\"路径遍历\" | label_format risk=\"高危\" | label_format level=\"error\"",
+          "refId": "A",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "maxLines": 50
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*(union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1)` !~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` |~ `(?i)\"url\":\"[^\"]*(/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema)` | json | __error__=\"\" | label_format attack_type=\"SQL 注入\" | label_format risk=\"高危\" | label_format level=\"error\"",
+          "refId": "B",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "maxLines": 50
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` !~ `(?i)\"url\":\"[^\"]*(/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema)` | json | __error__=\"\" | label_format attack_type=\"路径遍历\" | label_format risk=\"中危\" | label_format level=\"warn\"",
+          "refId": "C",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "maxLines": 50
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*(union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1)` !~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` !~ `(?i)\"url\":\"[^\"]*(/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema)` | json | __error__=\"\" | label_format attack_type=\"SQL 注入\" | label_format risk=\"中危\" | label_format level=\"warn\"",
+          "refId": "D",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "maxLines": 50
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*(<script|%3cscript|javascript:|onerror[=]|onload[=]|%3csvg|<svg)` !~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` !~ `(?i)\"url\":\"[^\"]*(union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1)` !~ `(?i)\"url\":\"[^\"]*(/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema)` | json | __error__=\"\" | label_format attack_type=\"XSS\" | label_format risk=\"中危\" | label_format level=\"warn\"",
+          "refId": "E",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "maxLines": 50
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*(/[.]env|/[.]git|/wp-admin|/phpmyadmin|/actuator|/cgi-bin|/server-status|/vendor/phpunit|/config[.]php)` !~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` !~ `(?i)\"url\":\"[^\"]*(union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1)` !~ `(?i)\"url\":\"[^\"]*(<script|%3cscript|javascript:|onerror[=]|onload[=]|%3csvg|<svg)` | json | __error__=\"\" | label_format attack_type=\"恶意扫描\" | label_format risk=\"低危\" | label_format level=\"info\"",
+          "refId": "F",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "maxLines": 50
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": true,
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      }
+    },
+    {
+      "id": 20,
+      "title": "403 / 404 原始日志 · 所选时段",
+      "description": "分别展示所选时间范围内 HTTP 403 与 404 的原始日志，按时间倒序排列，每类最多返回 75 行。状态码仅提供访问失败线索，不自动计入攻击事件。",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 11,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` | json | __error__=\"\" | status=~\"403\" | label_format level=\"warn\"",
+          "refId": "A",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "maxLines": 75
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` | json | __error__=\"\" | status=~\"404\" | label_format level=\"info\"",
+          "refId": "B",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "maxLines": 75
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": true,
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      }
+    },
+    {
+      "id": 11,
+      "title": "疑似事件明细 · 所选时段",
+      "description": "逐条展示所选时间范围内规则命中的请求，包括时间、风险、类型、来源 IP、域名、应用、URL 和状态码。六组互斥规则每组最多返回 100 行，因此可见行数可能小于总览页的疑似事件数。",
+      "type": "table",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 11
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` |~ `(?i)\"url\":\"[^\"]*(/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema)` | json | __error__=\"\" | label_format attack_type=\"路径遍历\" | label_format risk=\"高危\" | line_format `{\"nginx_timestamp\":{{printf \"%q\" .nginx_timestamp}},\"clientip\":{{printf \"%q\" .clientip}},\"host\":{{printf \"%q\" .host}},\"app\":{{printf \"%q\" .app}},\"url\":{{printf \"%q\" .url}},\"status\":{{printf \"%q\" .status}},\"attack_type\":{{printf \"%q\" .attack_type}},\"risk\":{{printf \"%q\" .risk}}}`",
+          "refId": "A",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "maxLines": 100
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*(union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1)` !~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` |~ `(?i)\"url\":\"[^\"]*(/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema)` | json | __error__=\"\" | label_format attack_type=\"SQL 注入\" | label_format risk=\"高危\" | line_format `{\"nginx_timestamp\":{{printf \"%q\" .nginx_timestamp}},\"clientip\":{{printf \"%q\" .clientip}},\"host\":{{printf \"%q\" .host}},\"app\":{{printf \"%q\" .app}},\"url\":{{printf \"%q\" .url}},\"status\":{{printf \"%q\" .status}},\"attack_type\":{{printf \"%q\" .attack_type}},\"risk\":{{printf \"%q\" .risk}}}`",
+          "refId": "B",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "maxLines": 100
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` !~ `(?i)\"url\":\"[^\"]*(/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema)` | json | __error__=\"\" | label_format attack_type=\"路径遍历\" | label_format risk=\"中危\" | line_format `{\"nginx_timestamp\":{{printf \"%q\" .nginx_timestamp}},\"clientip\":{{printf \"%q\" .clientip}},\"host\":{{printf \"%q\" .host}},\"app\":{{printf \"%q\" .app}},\"url\":{{printf \"%q\" .url}},\"status\":{{printf \"%q\" .status}},\"attack_type\":{{printf \"%q\" .attack_type}},\"risk\":{{printf \"%q\" .risk}}}`",
+          "refId": "C",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "maxLines": 100
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*(union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1)` !~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` !~ `(?i)\"url\":\"[^\"]*(/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema)` | json | __error__=\"\" | label_format attack_type=\"SQL 注入\" | label_format risk=\"中危\" | line_format `{\"nginx_timestamp\":{{printf \"%q\" .nginx_timestamp}},\"clientip\":{{printf \"%q\" .clientip}},\"host\":{{printf \"%q\" .host}},\"app\":{{printf \"%q\" .app}},\"url\":{{printf \"%q\" .url}},\"status\":{{printf \"%q\" .status}},\"attack_type\":{{printf \"%q\" .attack_type}},\"risk\":{{printf \"%q\" .risk}}}`",
+          "refId": "D",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "maxLines": 100
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*(<script|%3cscript|javascript:|onerror[=]|onload[=]|%3csvg|<svg)` !~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` !~ `(?i)\"url\":\"[^\"]*(union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1)` !~ `(?i)\"url\":\"[^\"]*(/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema)` | json | __error__=\"\" | label_format attack_type=\"XSS\" | label_format risk=\"中危\" | line_format `{\"nginx_timestamp\":{{printf \"%q\" .nginx_timestamp}},\"clientip\":{{printf \"%q\" .clientip}},\"host\":{{printf \"%q\" .host}},\"app\":{{printf \"%q\" .app}},\"url\":{{printf \"%q\" .url}},\"status\":{{printf \"%q\" .status}},\"attack_type\":{{printf \"%q\" .attack_type}},\"risk\":{{printf \"%q\" .risk}}}`",
+          "refId": "E",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "maxLines": 100
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*(/[.]env|/[.]git|/wp-admin|/phpmyadmin|/actuator|/cgi-bin|/server-status|/vendor/phpunit|/config[.]php)` !~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` !~ `(?i)\"url\":\"[^\"]*(union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1)` !~ `(?i)\"url\":\"[^\"]*(<script|%3cscript|javascript:|onerror[=]|onload[=]|%3csvg|<svg)` | json | __error__=\"\" | label_format attack_type=\"恶意扫描\" | label_format risk=\"低危\" | line_format `{\"nginx_timestamp\":{{printf \"%q\" .nginx_timestamp}},\"clientip\":{{printf \"%q\" .clientip}},\"host\":{{printf \"%q\" .host}},\"app\":{{printf \"%q\" .app}},\"url\":{{printf \"%q\" .url}},\"status\":{{printf \"%q\" .status}},\"attack_type\":{{printf \"%q\" .attack_type}},\"risk\":{{printf \"%q\" .risk}}}`",
+          "refId": "F",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "maxLines": 100
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "风险等级"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "高危": {
+                        "text": "高危",
+                        "color": "red"
+                      },
+                      "中危": {
+                        "text": "中危",
+                        "color": "orange"
+                      },
+                      "低危": {
+                        "text": "低危",
+                        "color": "green"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "来源 IP"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#38bdf8"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 245
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "请求 URL"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#f59e0b"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 540
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "检测类型"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#a78bfa"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "域名"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 210
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "应用"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "攻击时间"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 195
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "风险等级"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "状态码"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "403": {
+                        "text": "403",
+                        "color": "orange"
+                      },
+                      "404": {
+                        "text": "404",
+                        "color": "yellow"
+                      },
+                      "401": {
+                        "text": "401",
+                        "color": "orange"
+                      },
+                      "429": {
+                        "text": "429",
+                        "color": "red"
+                      },
+                      "200": {
+                        "text": "200",
+                        "color": "green"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "Line",
+            "format": "json",
+            "replace": true,
+            "keepTime": true
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "pattern": "^(nginx_timestamp|risk|attack_type|clientip|host|app|url|status)$"
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "Time": 0,
+              "nginx_timestamp": 1,
+              "risk": 2,
+              "attack_type": 3,
+              "clientip": 4,
+              "host": 5,
+              "app": 6,
+              "url": 7,
+              "status": 8
+            },
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "nginx_timestamp": "攻击时间",
+              "risk": "风险等级",
+              "attack_type": "检测类型",
+              "clientip": "来源 IP",
+              "host": "域名",
+              "app": "应用",
+              "url": "请求 URL",
+              "status": "状态码"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "攻击时间",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "title": "风险趋势 · 所选时段",
+      "description": "先按可疑 URL 规则匹配 Nginx 日志，再按高危、中危、低危规则分类，用所选时间范围内自动调整的时间桶统计命中次数。风险等级是排查线索，并非攻击成功或最终定级。若出现粉色报错图标，表示 Loki 查询失败；图表空白不能当作 0。",
+      "type": "timeseries",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*(([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)|(union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1)|(<script|%3cscript|javascript:|onerror[=]|onload[=]|%3csvg|<svg)|(/[.]env|/[.]git|/wp-admin|/phpmyadmin|/actuator|/cgi-bin|/server-status|/vendor/phpunit|/config[.]php))` |~ `(?i)\"url\":\"[^\"]*(/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema)` [$__interval]))",
+          "refId": "A",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "legendFormat": "高危"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*(([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)|(union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1)|(<script|%3cscript|javascript:|onerror[=]|onload[=]|%3csvg|<svg))` !~ `(?i)\"url\":\"[^\"]*(/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema)` [$__interval]))",
+          "refId": "B",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "legendFormat": "中危"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*(/[.]env|/[.]git|/wp-admin|/phpmyadmin|/actuator|/cgi-bin|/server-status|/vendor/phpunit|/config[.]php)` !~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` !~ `(?i)\"url\":\"[^\"]*(union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1)` !~ `(?i)\"url\":\"[^\"]*(<script|%3cscript|javascript:|onerror[=]|onload[=]|%3csvg|<svg)` [$__interval]))",
+          "refId": "C",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "legendFormat": "低危"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "maxDataPoints": 28
+    },
+    {
+      "id": 12,
+      "title": "来源画像 · IP × 行为",
+      "description": "先按可疑 URL 规则筛选日志，仅解析统计所需的来源 IP 和域名，结合应用标签、检测类型、风险等级分组计数，展示命中最多的 50 组。同一 IP 可能对应多行；每行不是该 IP 的全部请求量。若出现粉色报错图标，先检查 Loki 查询错误，空白不代表没有事件。",
+      "type": "table",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "topk(50, (sum by (clientip,host,app,attack_type,risk)(count_over_time({namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` |~ `(?i)\"url\":\"[^\"]*(/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema)` | json clientip=\"clientip\", host=\"host\" | __error__=\"\" | label_format attack_type=\"路径遍历\" | label_format risk=\"高危\" [$__range])) or sum by (clientip,host,app,attack_type,risk)(count_over_time({namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*(union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1)` !~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` |~ `(?i)\"url\":\"[^\"]*(/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema)` | json clientip=\"clientip\", host=\"host\" | __error__=\"\" | label_format attack_type=\"SQL 注入\" | label_format risk=\"高危\" [$__range])) or sum by (clientip,host,app,attack_type,risk)(count_over_time({namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` !~ `(?i)\"url\":\"[^\"]*(/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema)` | json clientip=\"clientip\", host=\"host\" | __error__=\"\" | label_format attack_type=\"路径遍历\" | label_format risk=\"中危\" [$__range])) or sum by (clientip,host,app,attack_type,risk)(count_over_time({namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*(union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1)` !~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` !~ `(?i)\"url\":\"[^\"]*(/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema)` | json clientip=\"clientip\", host=\"host\" | __error__=\"\" | label_format attack_type=\"SQL 注入\" | label_format risk=\"中危\" [$__range])) or sum by (clientip,host,app,attack_type,risk)(count_over_time({namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*(<script|%3cscript|javascript:|onerror[=]|onload[=]|%3csvg|<svg)` !~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` !~ `(?i)\"url\":\"[^\"]*(union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1)` !~ `(?i)\"url\":\"[^\"]*(/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema)` | json clientip=\"clientip\", host=\"host\" | __error__=\"\" | label_format attack_type=\"XSS\" | label_format risk=\"中危\" [$__range])) or sum by (clientip,host,app,attack_type,risk)(count_over_time({namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*(/[.]env|/[.]git|/wp-admin|/phpmyadmin|/actuator|/cgi-bin|/server-status|/vendor/phpunit|/config[.]php)` !~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)` !~ `(?i)\"url\":\"[^\"]*(union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1)` !~ `(?i)\"url\":\"[^\"]*(<script|%3cscript|javascript:|onerror[=]|onload[=]|%3csvg|<svg)` | json clientip=\"clientip\", host=\"host\" | __error__=\"\" | label_format attack_type=\"恶意扫描\" | label_format risk=\"低危\" [$__range]))))",
+          "refId": "A",
+          "queryType": "instant",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "short",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "来源 IP"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 245
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "域名"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 210
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "事件数"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "事件数"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "事件数",
+            "desc": true
+          }
+        ],
+        "footer": {
+          "show": false
+        }
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "pattern": "^(clientip|host|app|attack_type|risk|Value(?: #.*)?)$"
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time #A": true,
+              "Time #B": true
+            },
+            "indexByName": {
+              "clientip": 0,
+              "host": 1,
+              "app": 2,
+              "attack_type": 3,
+              "risk": 4,
+              "Value #A": 5
+            },
+            "renameByName": {
+              "clientip": "来源 IP",
+              "host": "域名",
+              "app": "应用",
+              "attack_type": "检测类型",
+              "risk": "风险",
+              "Value": "事件数",
+              "Value #A": "事件数"
+            }
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^Value(?: #.*)?$",
+            "renamePattern": "事件数"
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "复合行为 IP · 注入与扫描",
+      "description": "分别统计所选时间范围内出现敏感路径扫描及利用类特征的 IP，再按 IP 取交集并展示两类次数。相同 IP 可能来自共享代理，关联出现不代表攻击成功。",
+      "type": "table",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 30,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (clientip) (count_over_time({namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1|<script|%3cscript|javascript:|onerror[=]|onload[=]|%3csvg|<svg)` | json clientip=\"clientip\" | __error__=\"\" [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (clientip) (count_over_time({namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*(/[.]env|/[.]git|/wp-admin|/phpmyadmin|/actuator|/cgi-bin|/server-status|/vendor/phpunit|/config[.]php)` | json clientip=\"clientip\" | __error__=\"\" [$__range]))",
+          "refId": "B",
+          "queryType": "instant",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "short",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "来源 IP"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 245
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "利用类命中"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "扫描命中"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "利用类命中",
+            "desc": true
+          }
+        ],
+        "footer": {
+          "show": false
+        }
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "clientip",
+            "mode": "inner"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "pattern": "^(clientip|Value(?: #.*)?)$"
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time #A": true,
+              "Time #B": true
+            },
+            "indexByName": {
+              "clientip": 0,
+              "Value #A": 1,
+              "Value #B": 2
+            },
+            "renameByName": {
+              "clientip": "来源 IP",
+              "Value #A": "利用类命中",
+              "Value #B": "扫描命中"
+            }
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^Value #A(?: .*)?$",
+            "renamePattern": "利用类命中"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^Value #B(?: .*)?$",
+            "renamePattern": "扫描命中"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^Value(?: #.*)?$",
+            "renamePattern": "其他命中数"
+          }
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "应用热区 · 疑似事件",
+      "description": "按应用与域名汇总所选时间范围内疑似事件，展示事件数最高的 20 组。比较风险时需同时考虑各应用的正常请求规模。",
+      "type": "table",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "topk(20, sum by (app,host)(count_over_time({namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*(([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)|(union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1)|(<script|%3cscript|javascript:|onerror[=]|onload[=]|%3csvg|<svg)|(/[.]env|/[.]git|/wp-admin|/phpmyadmin|/actuator|/cgi-bin|/server-status|/vendor/phpunit|/config[.]php))` | json host=\"host\" | __error__=\"\" [$__range])))",
+          "refId": "A",
+          "queryType": "instant",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "short",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "来源 IP"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 245
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "域名"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 210
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "事件数"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "事件数"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "事件数",
+            "desc": true
+          }
+        ],
+        "footer": {
+          "show": false
+        }
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "pattern": "^(app|host|Value(?: #.*)?)$"
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time #A": true,
+              "Time #B": true
+            },
+            "indexByName": {
+              "app": 0,
+              "host": 1,
+              "Value #A": 2
+            },
+            "renameByName": {
+              "app": "应用",
+              "host": "域名",
+              "Value": "事件数",
+              "Value #A": "事件数"
+            }
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^Value(?: #.*)?$",
+            "renamePattern": "事件数"
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "高频来源 · 请求量",
+      "description": "按来源 IP 汇总所选时间范围内全部 Nginx 请求，展示请求数最高的 20 个 IP。该排名不含恶意判定；代理出口和正常爬虫也可能高频。",
+      "type": "table",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "topk(20, sum by (clientip)(count_over_time({namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` | json clientip=\"clientip\" | __error__=\"\" [$__range])))",
+          "refId": "A",
+          "queryType": "instant",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "short",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "来源 IP"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 245
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "域名"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 210
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "请求数"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "请求数"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "请求数",
+            "desc": true
+          }
+        ],
+        "footer": {
+          "show": false
+        }
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "pattern": "^(clientip|Value(?: #.*)?)$"
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time #A": true,
+              "Time #B": true
+            },
+            "indexByName": {
+              "clientip": 0,
+              "Value #A": 1
+            },
+            "renameByName": {
+              "clientip": "来源 IP",
+              "Value": "请求数",
+              "Value #A": "请求数"
+            }
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^Value(?: #.*)?$",
+            "renamePattern": "请求数"
+          }
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "扫描广度 · 不同 URL 数",
+      "description": "统计所选时间范围内每个 IP 访问的不同完整 URL 数，展示最高的 20 个来源。查询参数变化也会增加该值，不等同于不同网站路径数。",
+      "type": "table",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 49,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "topk(20, count by (clientip) (sum by (clientip,url) (count_over_time({namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` | json clientip=\"clientip\", url=\"url\" | __error__=\"\" [$__range]))))",
+          "refId": "A",
+          "queryType": "instant",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "short",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "来源 IP"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 245
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "域名"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 210
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "不同 URL 数"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "不同 URL 数"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "不同 URL 数",
+            "desc": true
+          }
+        ],
+        "footer": {
+          "show": false
+        }
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "pattern": "^(clientip|Value(?: #.*)?)$"
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time #A": true,
+              "Time #B": true
+            },
+            "indexByName": {
+              "clientip": 0,
+              "Value #A": 1
+            },
+            "renameByName": {
+              "clientip": "来源 IP",
+              "Value": "不同 URL 数",
+              "Value #A": "不同 URL 数"
+            }
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^Value(?: #.*)?$",
+            "renamePattern": "不同 URL 数"
+          }
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "利用特征密集 IP",
+      "description": "按来源 IP 汇总所选时间范围内 SQL 注入、XSS、路径遍历特征的命中次数，展示最高的 20 个来源。10 次为参考调查阈值，查询并未过滤低于 10 次的 IP。",
+      "type": "table",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 49,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "topk(20, sum by (clientip) (count_over_time({namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd|union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1|<script|%3cscript|javascript:|onerror[=]|onload[=]|%3csvg|<svg)` | json clientip=\"clientip\" | __error__=\"\" [$__range])))",
+          "refId": "A",
+          "queryType": "instant",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "short",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "来源 IP"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 245
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "域名"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 210
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "命中次数"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "命中次数"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "命中次数",
+            "desc": true
+          }
+        ],
+        "footer": {
+          "show": false
+        }
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "pattern": "^(clientip|Value(?: #.*)?)$"
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time #A": true,
+              "Time #B": true
+            },
+            "indexByName": {
+              "clientip": 0,
+              "Value #A": 1
+            },
+            "renameByName": {
+              "clientip": "来源 IP",
+              "Value": "命中次数",
+              "Value #A": "命中次数"
+            }
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^Value(?: #.*)?$",
+            "renamePattern": "命中次数"
+          }
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "采集自检 · 原始访问日志",
+      "description": "展示所选时间范围内含 nginx_timestamp 的原始 Nginx 日志，不使用应用或攻击特征过滤，最多返回 300 行。用于验证 Loki 是否采集到目标日志。",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 58,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=\"$namespace\"} |= `\"nginx_timestamp\":`",
+          "refId": "A",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "maxLines": 300
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      }
+    }
+  ],
+  "refresh": "",
+  "schemaVersion": 39,
+  "tags": [
+    "Nginx",
+    "安全态势",
+    "攻击溯源",
+    "Loki",
+    "gdbhsh",
+    "攻击排查"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "namespace",
+        "label": "命名空间",
+        "type": "textbox",
+        "hide": 0,
+        "query": "gdbhsh",
+        "current": {
+          "selected": true,
+          "text": "gdbhsh",
+          "value": "gdbhsh"
+        },
+        "options": []
+      },
+      {
+        "name": "app",
+        "label": "前端应用",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "${DS_LOKI}"
+        },
+        "definition": "label_values({namespace=\"$namespace\"}, app)",
+        "query": "label_values({namespace=\"$namespace\"}, app)",
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "hide": 0
+      }
+    ]
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Nginx 攻击排查与溯源",
+  "uid": "nginx-threat-investigation-gdbhsh-v1",
+  "version": 4
+}

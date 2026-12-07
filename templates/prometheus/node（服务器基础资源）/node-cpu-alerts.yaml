@@ -1,0 +1,130 @@
+# 主机 CPU 告警：使用率、负载、Steal 与调度压力（Node Exporter）。
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: node-cpu-alerts
+  namespace: monitoring
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+  - name: 节点资源.CPU
+    rules:
+    # 触发条件：CPU 计算使用率 ≥85%
+    - alert: 节点CPU使用率过高
+      expr: |-
+        (100 * sum without (mode) (avg without (cpu) (rate(node_cpu_seconds_total{mode!~"idle|iowait|steal"}[5m])))) >= 85
+      for: 10m
+      labels:
+        severity: warning
+        resource: cpu
+        alert_type: cpu_usage
+        alert_scope: host
+      annotations:
+        summary: 节点CPU使用率过高（警告）
+        description: |-
+          节点：{{ $labels.instance }}
+          采集任务：{{ $labels.job }}
+          当前值：{{ printf "%.2f" $value }}%
+          触发条件：CPU 计算使用率 ≥85%
+          持续时间：10m
+          处理建议：使用 top 定位高 CPU 进程，然后使用 mpstat -P ALL 1 查看各核使用率。
+    # 触发条件：CPU 计算使用率 ≥95%
+    - alert: 节点CPU使用率过高
+      expr: |-
+        (100 * sum without (mode) (avg without (cpu) (rate(node_cpu_seconds_total{mode!~"idle|iowait|steal"}[5m])))) >= 95
+      for: 5m
+      labels:
+        severity: critical
+        resource: cpu
+        alert_type: cpu_usage
+        alert_scope: host
+      annotations:
+        summary: 节点CPU使用率过高（严重）
+        description: |-
+          节点：{{ $labels.instance }}
+          采集任务：{{ $labels.job }}
+          当前值：{{ printf "%.2f" $value }}%
+          触发条件：CPU 计算使用率 ≥95%
+          持续时间：5m
+          处理建议：使用 top 定位高 CPU 进程，然后使用 mpstat -P ALL 1 查看各核使用率。
+    # 触发条件：每逻辑 CPU 的 5 分钟平均负载 ≥2
+    - alert: 节点平均负载过高
+      expr: |-
+        (node_load5 / count without (cpu, mode) (node_cpu_seconds_total{mode="idle"})) >= 2
+      for: 15m
+      labels:
+        severity: warning
+        resource: cpu
+        alert_type: system_load
+        alert_scope: host
+      annotations:
+        summary: 节点平均负载过高（警告）
+        description: |-
+          节点：{{ $labels.instance }}
+          采集任务：{{ $labels.job }}
+          当前值：{{ printf "%.2f" $value }}
+          触发条件：每逻辑 CPU 的 5 分钟平均负载 ≥2
+          持续时间：15m
+          处理建议：使用 uptime 查看负载趋势，然后使用 vmstat 1 区分 CPU 排队与 I/O 等待。
+    # 触发条件：CPU Steal 时间占比 ≥5%
+    - alert: 节点CPU Steal时间占比过高
+      expr: |-
+        (100 * avg without (cpu, mode) (rate(node_cpu_seconds_total{mode="steal"}[5m]))) >= 5
+      for: 10m
+      labels:
+        severity: warning
+        resource: cpu
+        alert_type: cpu_steal
+        alert_scope: host
+      annotations:
+        summary: 节点CPU Steal时间占比过高（警告）
+        description: |-
+          节点：{{ $labels.instance }}
+          采集任务：{{ $labels.job }}
+          当前值：{{ printf "%.2f" $value }}%
+          触发条件：CPU Steal 时间占比 ≥5%
+          持续时间：10m
+          处理建议：使用 mpstat -P ALL 1 查看 %steal，然后使用 top 检查进程状态。
+    # 触发条件：CPU Steal 时间占比 ≥10%
+    - alert: 节点CPU Steal时间占比过高
+      expr: |-
+        (100 * avg without (cpu, mode) (rate(node_cpu_seconds_total{mode="steal"}[5m]))) >= 10
+      for: 5m
+      labels:
+        severity: critical
+        resource: cpu
+        alert_type: cpu_steal
+        alert_scope: host
+      annotations:
+        summary: 节点CPU Steal时间占比过高（严重）
+        description: |-
+          节点：{{ $labels.instance }}
+          采集任务：{{ $labels.job }}
+          当前值：{{ printf "%.2f" $value }}%
+          触发条件：CPU Steal 时间占比 ≥10%
+          持续时间：5m
+          处理建议：使用 mpstat -P ALL 1 查看 %steal，然后使用 top 检查进程状态。
+  - name: 节点资源.CPU调度压力（PSI）
+    rules:
+    # 触发条件：CPU 调度等待时间占比 ≥10%
+    - alert: 节点CPU调度压力过高
+      expr: |-
+        (100 * rate(node_pressure_cpu_waiting_seconds_total[5m])) >= 10
+      for: 10m
+      labels:
+        severity: warning
+        resource: cpu
+        alert_type: cpu_psi
+        alert_scope: host
+      annotations:
+        summary: 节点CPU调度压力过高（警告）
+        description: |-
+          节点：{{ $labels.instance }}
+          采集任务：{{ $labels.job }}
+          当前值：{{ printf "%.2f" $value }}%
+          触发条件：CPU 调度等待时间占比 ≥10%
+          持续时间：10m
+          说明：该指标来自 PSI（/proc/pressure/cpu），为可选采集项。
+          处理建议：使用 cat /proc/pressure/cpu 查看 PSI 数据，然后使用 mpstat -P ALL 1 检查 CPU 状态。

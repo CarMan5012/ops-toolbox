@@ -1,0 +1,878 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_LOKI",
+      "label": "Loki（导入时请选择你的 Loki 数据源）",
+      "description": "用于安全监控的 Loki 数据源",
+      "type": "datasource",
+      "pluginId": "loki",
+      "pluginName": "Loki"
+    },
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus（接收 Loki 录制指标）",
+      "description": "包含 nginx_security_*_5m 指标的 Prometheus 数据源",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    }
+  ],
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.0.0"
+    },
+    {
+      "type": "datasource",
+      "id": "loki",
+      "name": "Loki",
+      "version": "1.0.0"
+    },
+    {
+      "type": "panel",
+      "id": "stat",
+      "name": "stat",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "timeseries",
+      "name": "timeseries",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "table",
+      "name": "table",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "logs",
+      "name": "logs",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "piechart",
+      "name": "piechart",
+      "version": ""
+    },
+    {
+      "type": "datasource",
+      "id": "prometheus",
+      "name": "Prometheus",
+      "version": "1.0.0"
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [
+    {
+      "asDropdown": false,
+      "icon": "external link",
+      "includeVars": true,
+      "keepTime": true,
+      "targetBlank": false,
+      "title": "深入排查 →",
+      "tooltip": "保留当前时间范围、命名空间和应用筛选",
+      "type": "link",
+      "url": "/d/nginx-threat-investigation-gdbhsh-v1/nginx-threat-investigation"
+    }
+  ],
+  "liveNow": false,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Nginx 请求量 · 所选时段",
+      "description": "基于 Loki 每 5 分钟录制的汇总指标。统计右上角所选时间范围内的 Nginx JSON 请求总数。该值用于判断访问规模，不代表安全事件；无基础日志时请进入排查页查看采集自检。",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum_over_time(nginx_security_requests_5m{namespace=\"$namespace\",app=~\"$app\"}[$__range]))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#60a5fa"
+          },
+          "decimals": 0,
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#60a5fa",
+                "value": null
+              },
+              {
+                "color": "#38bdf8",
+                "value": 1
+              }
+            ]
+          },
+          "displayName": "Nginx 请求量",
+          "noValue": "汇总指标未就绪 · 检查规则",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 44,
+          "titleSize": 13
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "疑似事件 · 所选时段",
+      "description": "基于 Loki 每 5 分钟录制的汇总指标。统计所选时间范围内 URL 命中 SQL 注入、XSS、路径遍历或敏感路径规则的请求数。数字与下方趋势、明细和日志使用同一时间范围；日志面板仅展示限定行数，命中不代表攻击成功。若“请求量”汇总指标未就绪，0 不代表安全。",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum_over_time(nginx_security_events_5m{namespace=\"$namespace\",app=~\"$app\"}[$__range])) or vector(0)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#22c55e",
+                "value": null
+              },
+              {
+                "color": "#f59e0b",
+                "value": 1
+              },
+              {
+                "color": "#ef4444",
+                "value": 10
+              }
+            ]
+          },
+          "displayName": "疑似事件",
+          "noValue": "无查询结果 · 检查汇总规则",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 44,
+          "titleSize": 13
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "高危线索 · 所选时段",
+      "description": "基于 Loki 每 5 分钟录制的汇总指标。统计所选时间范围内 URL 含 /etc/passwd、UNION SELECT、information_schema 等高风险探测特征的请求数。等级表示调查优先级，不能据此认定利用成功。若“请求量”汇总指标未就绪，0 不代表安全。",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum_over_time(nginx_security_events_5m{namespace=\"$namespace\",app=~\"$app\",risk=\"高危\"}[$__range])) or vector(0)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#22c55e",
+                "value": null
+              },
+              {
+                "color": "#ef4444",
+                "value": 1
+              }
+            ]
+          },
+          "displayName": "高危线索",
+          "noValue": "无查询结果 · 检查汇总规则",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 44,
+          "titleSize": 13
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "中危线索 · 所选时段",
+      "description": "基于 Loki 每 5 分钟录制的汇总指标。统计所选时间范围内命中 SQL 注入、XSS 或路径遍历特征、且未归入高危强特征的请求数。高危与中危互斥，反映请求特征而非实际影响。若“请求量”汇总指标未就绪，0 不代表安全。",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum_over_time(nginx_security_events_5m{namespace=\"$namespace\",app=~\"$app\",risk=\"中危\"}[$__range])) or vector(0)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#22c55e",
+                "value": null
+              },
+              {
+                "color": "#f59e0b",
+                "value": 1
+              },
+              {
+                "color": "#ef4444",
+                "value": 10
+              }
+            ]
+          },
+          "displayName": "中危线索",
+          "noValue": "无查询结果 · 检查汇总规则",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 44,
+          "titleSize": 13
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "低危扫描 · 所选时段",
+      "description": "基于 Loki 每 5 分钟录制的汇总指标。统计所选时间范围内探测 .env、.git、管理入口等敏感路径的请求数；已归入其他主类型的请求不重复计入。单次访问只构成扫描线索。若“请求量”汇总指标未就绪，0 不代表安全。",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum_over_time(nginx_security_events_5m{namespace=\"$namespace\",app=~\"$app\",risk=\"低危\"}[$__range])) or vector(0)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#22c55e",
+                "value": null
+              },
+              {
+                "color": "#f59e0b",
+                "value": 1
+              },
+              {
+                "color": "#ef4444",
+                "value": 10
+              }
+            ]
+          },
+          "displayName": "低危扫描",
+          "noValue": "无查询结果 · 检查汇总规则",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 44,
+          "titleSize": 13
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "HTTP 403 / 404 · 所选时段",
+      "description": "基于 Loki 每 5 分钟录制的汇总指标。统计所选时间范围内 HTTP 403/404 请求数。资源缺失、失效链接和正常爬虫也可能产生此类状态码；该指标不参与疑似事件或风险等级。若“请求量”汇总指标未就绪，0 不代表安全。",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum_over_time(nginx_security_http_status_5m{namespace=\"$namespace\",app=~\"$app\"}[$__range])) or vector(0)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#64748b",
+                "value": null
+              },
+              {
+                "color": "#f59e0b",
+                "value": 50
+              },
+              {
+                "color": "#ef4444",
+                "value": 250
+              }
+            ]
+          },
+          "displayName": "HTTP 403 / 404",
+          "noValue": "无查询结果 · 检查汇总规则",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 44,
+          "titleSize": 13
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "疑似事件趋势 · 所选时段",
+      "description": "基于 Loki 每 5 分钟录制的汇总指标。按所选时间范围展示四类疑似事件趋势。Grafana 根据时间跨度自动决定每个统计点的时间桶；下方日志使用同一时间范围，最多展示最近 50 条匹配请求。",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (attack_type) (sum_over_time(nginx_security_events_5m{namespace=\"$namespace\",app=~\"$app\"}[$__interval]))",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{attack_type}}",
+          "interval": "5m"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          },
+          "displayName": "${__field.labels.attack_type}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        }
+      },
+      "maxDataPoints": 48,
+      "interval": "5m"
+    },
+    {
+      "id": 7,
+      "title": "疑似事件类型占比 · 所选时段",
+      "description": "基于 Loki 每 5 分钟录制的汇总指标。按所选时间范围统计四类疑似事件。扇区数字是命中请求数，占比的分母是四类命中请求数之和，不是全部 Nginx 请求；单条请求只归入一个主类型。颜色仅用于区分类型，不代表风险等级。",
+      "type": "piechart",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (attack_type) (sum_over_time(nginx_security_events_5m{namespace=\"$namespace\",app=~\"$app\"}[$__range]))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{attack_type}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "displayName": "${__field.labels.attack_type}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "pieType": "donut",
+        "displayLabels": [
+          "name",
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "list",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "HTTP 403 / 404 趋势 · 所选时段",
+      "description": "基于 Loki 每 5 分钟录制的汇总指标。所选时间范围内分别统计 HTTP 403 与 HTTP 404，时间桶由 Grafana 自动调整。两种状态码只提供访问失败背景，不能单独认定攻击。下方可疑访问日志用于快速核对；全部 403 / 404 原始日志在攻击排查页。",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (status) (sum_over_time(nginx_security_http_status_5m{namespace=\"$namespace\",app=~\"$app\"}[$__interval]))",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "legendFormat": "HTTP {{status}}",
+          "interval": "5m"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          },
+          "displayName": "HTTP ${__field.labels.status}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        }
+      },
+      "maxDataPoints": 48,
+      "interval": "5m"
+    },
+    {
+      "id": 16,
+      "title": "最新可疑访问 · 原始日志",
+      "description": "与上方类型占比图使用同一时间范围及应用筛选，列出 URL 命中路径遍历、SQL 注入、XSS 或敏感路径探测特征的 Nginx JSON 请求，按时间倒序最多显示 50 行。展开可查看来源 IP、域名、URL 与状态码；此处显示全部类型的最新命中日志，不随点击扇区单独过滤。风险分级和完整明细请进入攻击排查页。上方指标每 5 分钟汇总一次，时间边界或规则采样中断可能使数字与逐条日志略有差异。",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=\"$namespace\",app=~\"$app\",container!=\"istio-proxy\"} |= `\"nginx_timestamp\":` |~ `(?i)\"url\":\"[^\"]*(([.][.]/|%2e%2e|%252e%252e|/etc/passwd|%2fetc%2fpasswd)|(union(%20|[+ ]|%09)+select|information_schema|sleep(%28|[(])|benchmark(%28|[(])|%27.{0,20}or.{0,20}1=1)|(<script|%3cscript|javascript:|onerror[=]|onload[=]|%3csvg|<svg)|(/[.]env|/[.]git|/wp-admin|/phpmyadmin|/actuator|/cgi-bin|/server-status|/vendor/phpunit|/config[.]php))` | json | __error__=\"\" | label_format level=\"warn\"",
+          "refId": "A",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "maxLines": 50
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": true,
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      }
+    }
+  ],
+  "refresh": "10m",
+  "schemaVersion": 39,
+  "tags": [
+    "Nginx",
+    "安全态势",
+    "攻击溯源",
+    "Loki",
+    "gdbhsh",
+    "安全总览",
+    "预聚合"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "namespace",
+        "label": "命名空间",
+        "type": "textbox",
+        "hide": 0,
+        "query": "gdbhsh",
+        "current": {
+          "selected": true,
+          "text": "gdbhsh",
+          "value": "gdbhsh"
+        },
+        "options": []
+      },
+      {
+        "name": "app",
+        "label": "前端应用",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "label_values(nginx_security_requests_5m{namespace=\"$namespace\"}, app)",
+        "query": "label_values(nginx_security_requests_5m{namespace=\"$namespace\"}, app)",
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "hide": 0
+      }
+    ]
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Nginx 威胁态势总览 · 预聚合",
+  "uid": "nginx-threat-overview-gdbhsh-preagg-v1",
+  "version": 1,
+  "description": "默认显示最近 24 小时，所有面板遵循右上角时间选择器。数字与图表读取 Loki 每 5 分钟录制到 Prometheus 的汇总指标，边界存在最多约 5 分钟差异；下方原始日志仍从 Loki 查询。规则未运行满所选时间范围前，历史汇总不完整。"
+}
