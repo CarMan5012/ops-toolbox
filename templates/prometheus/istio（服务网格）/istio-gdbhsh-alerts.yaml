@@ -1,0 +1,261 @@
+# gdbhsh 服务网格告警：服务错误与延迟、入口流量及异常响应、网关转发和 Istio Proxy 采集健康。
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: istio-gdbhsh-alerts
+  namespace: monitoring
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+  - name: Istio.gdbhsh.HTTP
+    rules:
+    # 入口网关到 gdbhsh 目标服务的请求：每个目标工作负载独立计算，覆盖前端和后端。
+    - alert: Istio入口服务5xx比例过高
+      expr: |-
+        (
+          100 * sum by (destination_workload_namespace, destination_workload) (
+            increase(istio_requests_total{reporter="destination", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_workload_namespace="gdbhsh", response_code=~"5.."}[5m])
+          )
+          /
+          sum by (destination_workload_namespace, destination_workload) (
+            increase(istio_requests_total{reporter="destination", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_workload_namespace="gdbhsh"}[5m])
+          )
+        ) > 5
+        and on (destination_workload_namespace, destination_workload)
+        (
+          sum by (destination_workload_namespace, destination_workload) (
+            increase(istio_requests_total{reporter="destination", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_workload_namespace="gdbhsh"}[5m])
+          ) >= 50
+        )
+        and on (destination_workload_namespace, destination_workload)
+        (
+          sum by (destination_workload_namespace, destination_workload) (
+            increase(istio_requests_total{reporter="destination", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_workload_namespace="gdbhsh", response_code=~"5.."}[5m])
+          ) >= 10
+        )
+      for: 5m
+      labels:
+        severity: critical
+        category: istio
+        namespace: gdbhsh
+        alert_scope: ingress_service
+      annotations:
+        summary: "入口目标服务 {{ $labels.destination_workload }} 的 5xx 比例过高"
+        description: |-
+          命名空间：gdbhsh；目标工作负载：{{ $labels.destination_workload }}。
+          近 5 分钟入口请求的 5xx 比例：{{ printf "%.2f" $value }}%。
+          触发条件：请求至少 50 次、5xx 至少 10 次、比例超过 5%，持续 5 分钟。
+
+    # 统计发往 gdbhsh 的非 istio-ingressgateway 来源调用；入口直达流量由上一条规则处理。
+    - alert: Istio内部服务5xx比例过高
+      expr: |-
+        (
+          100 * sum by (destination_workload_namespace, destination_workload) (
+            increase(istio_requests_total{reporter="destination", source_workload!="istio-ingressgateway", destination_workload_namespace="gdbhsh", response_code=~"5.."}[10m])
+          )
+          /
+          sum by (destination_workload_namespace, destination_workload) (
+            increase(istio_requests_total{reporter="destination", source_workload!="istio-ingressgateway", destination_workload_namespace="gdbhsh"}[10m])
+          )
+        ) > 10
+        and on (destination_workload_namespace, destination_workload)
+        (
+          sum by (destination_workload_namespace, destination_workload) (
+            increase(istio_requests_total{reporter="destination", source_workload!="istio-ingressgateway", destination_workload_namespace="gdbhsh"}[10m])
+          ) >= 30
+        )
+        and on (destination_workload_namespace, destination_workload)
+        (
+          sum by (destination_workload_namespace, destination_workload) (
+            increase(istio_requests_total{reporter="destination", source_workload!="istio-ingressgateway", destination_workload_namespace="gdbhsh", response_code=~"5.."}[10m])
+          ) >= 5
+        )
+      for: 10m
+      labels:
+        severity: warning
+        category: istio
+        namespace: gdbhsh
+        alert_scope: internal_service
+      annotations:
+        summary: "内部服务 {{ $labels.destination_workload }} 的 5xx 比例过高"
+        description: |-
+          命名空间：gdbhsh；目标工作负载：{{ $labels.destination_workload }}。
+          近 10 分钟非 istio-ingressgateway 来源请求的 5xx 比例：{{ printf "%.2f" $value }}%。
+          触发条件：请求至少 30 次、5xx 至少 5 次、比例超过 10%，持续 10 分钟。
+
+    # Istio 请求时长单位为毫秒；排除长连接的 web-socket 工作负载。
+    - alert: Istio入口服务P95延迟过高
+      expr: |-
+        histogram_quantile(
+          0.95,
+          sum by (le, destination_workload_namespace, destination_workload) (
+            rate(istio_request_duration_milliseconds_bucket{reporter="destination", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_workload_namespace="gdbhsh", destination_workload!="web-socket"}[5m])
+          )
+        ) > 3000
+        and on (destination_workload_namespace, destination_workload)
+        (
+          sum by (destination_workload_namespace, destination_workload) (
+            increase(istio_requests_total{reporter="destination", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_workload_namespace="gdbhsh", destination_workload!="web-socket"}[5m])
+          ) >= 50
+        )
+      for: 10m
+      labels:
+        severity: warning
+        category: istio
+        namespace: gdbhsh
+        alert_scope: ingress_service
+      annotations:
+        summary: "入口目标服务 {{ $labels.destination_workload }} 的 P95 延迟过高"
+        description: |-
+          命名空间：gdbhsh；目标工作负载：{{ $labels.destination_workload }}。
+          近 5 分钟入口请求的 P95 耗时：约 {{ printf "%.0f" $value }} 毫秒。
+          触发条件：请求至少 50 次、P95 超过 3000 毫秒，持续 10 分钟。
+
+    # 流量突增是异常访问线索，不直接认定为攻击；使用历史基线和绝对请求量共同降噪。
+    - alert: Istio入口服务流量突增
+      expr: |-
+        (
+          sum by (destination_workload_namespace, destination_workload) (
+            increase(istio_requests_total{reporter="destination", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_workload_namespace="gdbhsh"}[5m])
+          )
+          /
+          clamp_min(
+            sum by (destination_workload_namespace, destination_workload) (
+              increase(istio_requests_total{reporter="destination", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_workload_namespace="gdbhsh"}[1h] offset 5m)
+            ) / 12,
+            1
+          )
+        ) > 4
+        and on (destination_workload_namespace, destination_workload)
+        (
+          sum by (destination_workload_namespace, destination_workload) (
+            increase(istio_requests_total{reporter="destination", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_workload_namespace="gdbhsh"}[5m])
+          ) >= 6000
+        )
+      for: 5m
+      labels:
+        severity: warning
+        category: istio
+        namespace: gdbhsh
+        alert_scope: ingress_service
+        alert_type: traffic_spike
+      annotations:
+        summary: "入口目标服务 {{ $labels.destination_workload }} 疑似异常流量突增"
+        description: |-
+          命名空间：gdbhsh；目标工作负载：{{ $labels.destination_workload }}。
+          近 5 分钟入口请求量为此前 1 小时基线的约 {{ printf "%.1f" $value }} 倍；基线最低按 1 次/5分钟计算。
+          触发条件：请求至少 6000 次、超过基线 4 倍，持续 5 分钟。
+
+    # 只统计入口到达业务 sidecar 后返回的 404；扫描路径若被网关直接拒绝则需看网关日志。
+    - alert: Istio入口服务404异常激增
+      expr: |-
+        (
+          100 * sum by (destination_workload_namespace, destination_workload) (
+            increase(istio_requests_total{reporter="destination", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_workload_namespace="gdbhsh", response_code="404"}[5m])
+          )
+          /
+          sum by (destination_workload_namespace, destination_workload) (
+            increase(istio_requests_total{reporter="destination", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_workload_namespace="gdbhsh"}[5m])
+          )
+        ) > 30
+        and on (destination_workload_namespace, destination_workload)
+        (
+          sum by (destination_workload_namespace, destination_workload) (
+            increase(istio_requests_total{reporter="destination", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_workload_namespace="gdbhsh", response_code="404"}[5m])
+          ) >= 100
+        )
+      for: 10m
+      labels:
+        severity: warning
+        category: istio
+        namespace: gdbhsh
+        alert_scope: ingress_service
+        alert_type: high_404
+      annotations:
+        summary: "入口目标服务 {{ $labels.destination_workload }} 的 404 异常激增"
+        description: |-
+          命名空间：gdbhsh；目标工作负载：{{ $labels.destination_workload }}。
+          近 5 分钟入口请求的 404 占比：{{ printf "%.2f" $value }}%。
+          触发条件：404 至少 100 次、占比超过 30%，持续 10 分钟。
+
+    # 429 仅在请求到达 gdbhsh 服务且确实返回 429 时可见；前置 WAF 独立拦截不在此规则范围内。
+    - alert: Istio入口服务429响应激增
+      expr: |-
+        (
+          100 * sum by (destination_workload_namespace, destination_workload) (
+            increase(istio_requests_total{reporter="destination", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_workload_namespace="gdbhsh", response_code="429"}[5m])
+          )
+          /
+          sum by (destination_workload_namespace, destination_workload) (
+            increase(istio_requests_total{reporter="destination", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_workload_namespace="gdbhsh"}[5m])
+          )
+        ) > 5
+        and on (destination_workload_namespace, destination_workload)
+        (
+          sum by (destination_workload_namespace, destination_workload) (
+            increase(istio_requests_total{reporter="destination", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_workload_namespace="gdbhsh", response_code="429"}[5m])
+          ) >= 50
+        )
+      for: 5m
+      labels:
+        severity: warning
+        category: istio
+        namespace: gdbhsh
+        alert_scope: ingress_service
+        alert_type: high_429
+      annotations:
+        summary: "入口目标服务 {{ $labels.destination_workload }} 的 429 响应激增"
+        description: |-
+          命名空间：gdbhsh；目标工作负载：{{ $labels.destination_workload }}。
+          近 5 分钟入口请求的 429 占比：{{ printf "%.2f" $value }}%。
+          触发条件：429 至少 50 次、占比超过 5%，持续 5 分钟。
+
+    # 来源侧指标可见已识别为 gdbhsh 服务的网关转发失败；无路由且目的服务未知的请求不在范围内。
+    - alert: Istio入口网关转发异常
+      expr: |-
+        (
+          sum by (destination_service_namespace, destination_service_name) (
+            increase(istio_requests_total{reporter="source", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_service_namespace="gdbhsh", response_code=~"5..", response_flags!="-", response_flags!=""}[5m])
+          ) >= 10
+        )
+        and on (destination_service_namespace, destination_service_name)
+        (
+          100 * sum by (destination_service_namespace, destination_service_name) (
+            increase(istio_requests_total{reporter="source", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_service_namespace="gdbhsh", response_code=~"5..", response_flags!="-", response_flags!=""}[5m])
+          )
+          /
+          sum by (destination_service_namespace, destination_service_name) (
+            increase(istio_requests_total{reporter="source", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_service_namespace="gdbhsh"}[5m])
+          ) > 5
+        )
+      for: 5m
+      labels:
+        severity: warning
+        category: istio
+        namespace: gdbhsh
+        alert_scope: ingress_gateway
+        alert_type: forwarding_failure
+      annotations:
+        summary: "Istio 入口网关转发至 {{ $labels.destination_service_name }} 异常"
+        description: |-
+          命名空间：gdbhsh；目标服务：{{ $labels.destination_service_name }}。
+          近 5 分钟网关侧 5xx 且 response_flags 既不是 - 也不是空值的请求：约 {{ printf "%.0f" $value }} 次。
+          触发条件：此类请求至少 10 次、占该服务入口请求超过 5%，持续 5 分钟。
+
+    # up == 0 无法发现整组目标从服务发现中消失的情况。
+    - alert: Istio代理采集目标全部消失
+      expr: |-
+        absent(up{job="monitoring/istio-proxy-metrics", namespace="gdbhsh"})
+      for: 10m
+      labels:
+        severity: warning
+        category: monitoring
+        namespace: gdbhsh
+        alert_scope: scrape_discovery
+      annotations:
+        summary: gdbhsh 的 Istio Proxy 采集目标全部消失
+        description: |-
+          命名空间：gdbhsh；采集任务：monitoring/istio-proxy-metrics。
+          触发条件：Prometheus 连续 10 分钟未发现任何符合条件的 up 时间序列。
