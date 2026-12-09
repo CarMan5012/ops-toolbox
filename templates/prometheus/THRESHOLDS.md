@@ -58,6 +58,27 @@
 | 监控目标抓取失败 | `up == 0`，5m | — |
 | Node Exporter 核心采集器失败 | `node_scrape_collector_success{collector=~"cpu|diskstats|filesystem|meminfo|vmstat"} == 0`，5m | — |
 
+### Istio 服务网格（`istio-gdbhsh-alerts.yaml`）
+
+范围为 `gdbhsh`。入口流量指 `istio-ingressgateway` 直达该命名空间目标工作负载的请求；`front`、`h5mall`、`api-gateway` 等都按实际 `destination_workload` 分别统计，新服务无需修改规则。内部 5xx 规则统计发往 `gdbhsh`、且 `source_workload!="istio-ingressgateway"` 的请求；来源命名空间不限，也可能包含 `unknown` 来源。Gateway 的域名和路径未成为默认 Istio 指标标签，规则不按域名或 URL 路径区分。
+
+| 指标 | warning | critical |
+| --- | --- | --- |
+| 入口目标服务 5xx 比例 | — | 近 5 分钟 >5%，至少 50 次请求和 10 次 5xx；5m |
+| 内部目标服务 5xx 比例 | 近 10 分钟 >10%，至少 30 次请求和 5 次 5xx；10m | — |
+| 入口目标服务 P95 延迟 | 近 5 分钟 >3000ms，且至少 50 次请求；10m；排除 `web-socket` | — |
+| 入口目标服务流量突增 | 近 5 分钟 ≥6000 次请求，且超过此前 1 小时每 5 分钟平均请求量的 4 倍；5m | — |
+| 入口目标服务 404 异常激增 | 近 5 分钟 ≥100 次 404，且占入口请求 >30%；10m | — |
+| 入口目标服务 429 响应激增 | 近 5 分钟 ≥50 次 429，且占入口请求 >5%；5m | — |
+| 入口网关转发异常 | 已识别目标服务为 `gdbhsh`、近 5 分钟带 `response_flags` 的 5xx ≥10 次且占该服务入口请求 >5%；5m | — |
+| gdbhsh 的 Istio Proxy 采集目标全部消失 | `absent(up{job="monitoring/istio-proxy-metrics",namespace="gdbhsh"})`；10m | — |
+
+`istio_requests_total` 的 `reporter="destination"` 和 `destination_workload_namespace="gdbhsh"` 已在生产查询中出现；入口来源 `source_workload="istio-ingressgateway"` 已在 `api-gateway` 的 sidecar 指标中出现。生产查询已确认 `istio_request_duration_milliseconds_bucket{reporter="destination",destination_workload_namespace="gdbhsh"}` 存在，截图当时返回 36660 条时间序列；该数值不是请求量。入口来源的单次 5 分钟 P95 截图显示 `api-gateway` 约 847ms、`h5mall` 约 89ms、`front` 约 1.3ms；`hshright-gateway`、`merchant-admin`、`rightsgrid` 返回 `NaN`，当时没有可计算的 P95，需结合请求量确认原因。当前 3000ms 是统一的保守告警线，对前端服务较宽松；应按至少一周的业务高峰数据校准服务类型阈值。流量突增规则仅提示异常，不能仅凭请求量判定攻击；正常促销或发布也可能触发。该规则需要至少一小时的历史数据作为基线，当前 6000 次/5m 和 4 倍阈值仍需按业务流量校准。低于请求量门槛的服务不会触发比例告警；单个采集目标 `up == 0` 继续由 `monitoring-targets-alerts.yaml` 负责。网关自身产生、未转发到 gdbhsh sidecar 的错误无法被这些目标侧规则统计。不配置外部域名探测。
+
+404 和 429 阈值为初始值，需按各服务正常响应码分布校准；这两条规则判断的是当前窗口的次数和占比，并未与历史基线比较。如果限流发生在前置 WAF，目标侧指标不会出现相应 429。生产查询已观察到入口网关的 `reporter="source"`、`destination_service_namespace="gdbhsh"` 和 `response_flags` 组合，其中有 `DC`、`URX` 等标记；当时近 1 小时符合条件的 5xx 增量为 0，尚未实测该告警触发。无路由且目的服务未知的请求无法归属 `gdbhsh`，需要网关访问日志。按 IP、URL 路径或登录行为识别攻击还需日志平台、WAF 或业务事件指标；当前仓库没有可用的日志告警数据源，不应在 PrometheusRule 中引用不存在的指标。403 在生产中有正常返回，目前不新增通用 403 告警。
+
+## 通用说明
+
 容量告警把使用率、剩余空间和耗尽预测拆成独立规则。预测规则使用近 6 小时 `node_filesystem_avail_bytes` 的线性趋势，仅作为独立提示；缺少足够历史样本时预测规则不会产生结果。批量写入、清理或挂载变化可能影响预测，应按实际增长趋势核实。`monitoring-targets-alerts.yaml` 对所有 `up == 0` 的抓取目标给出 warning，并监控核心 Node Exporter 采集器失败；若目标从服务发现中被删除，`up` 不再存在，需由目标清单或服务发现监控补充覆盖。
 
 `pressure` 和 `mountstats` 是按环境启用的采集器，不纳入通用失败告警。生产查询显示部分外部节点的 `pressure` 采集状态为 0；这些节点的 CPU/内存 PSI 告警可能没有数据，需检查 `/proc/pressure`、Node Exporter 配置与运行日志。生产查询未发现 `node_mountstats_nfs_*` 指标，因此当前不部署 NFS I/O 告警；NFS 容量告警继续保留。

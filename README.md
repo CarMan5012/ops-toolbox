@@ -18,6 +18,8 @@
 - 📁 [**`templates/`**](templates/) — 生产级现成配置文件与模板
   - 📂 [**`grafana/`**](templates/grafana/) — Grafana Dashboard 仪表盘配置 (JSON)
   - 📂 [**`prometheus/`**](templates/prometheus/) — 监控告警规则与配置
+    - 📄 [**告警阈值说明**](templates/prometheus/THRESHOLDS.md) — 已有规则的阈值与校准说明
+    - 📄 [**gdbhsh Istio HTTP 告警**](templates/prometheus/istio（服务网格）/istio-gdbhsh-alerts.yaml) — 服务流量、错误、延迟与代理采集告警
 
 ---
 
@@ -32,7 +34,7 @@ ops-toolbox/
 │   └── cert-renew/      # 证书管理与自动化更新任务
 └── templates/           # 生产级现成配置文件与模板
     ├── grafana/         # Grafana Dashboard 仪表盘 JSON
-    └── prometheus/      # 监控告警规则与配置
+    └── prometheus/      # 监控告警规则与配置，含 gdbhsh Istio HTTP 告警
 ```
 
 ---
