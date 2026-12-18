@@ -35,7 +35,7 @@ spec:
             increase(istio_requests_total{reporter="destination", source_workload_namespace="istio-system", source_workload="istio-ingressgateway", destination_workload_namespace="gdbhsh", response_code=~"5.."}[5m])
           ) >= 10
         )
-      for: 5m
+      for: 10m
       labels:
         severity: critical
         category: istio
@@ -46,7 +46,8 @@ spec:
         description: |-
           命名空间：gdbhsh；目标工作负载：{{ $labels.destination_workload }}。
           近 5 分钟入口请求的 5xx 比例：{{ printf "%.2f" $value }}%。
-          触发条件：请求至少 50 次、5xx 至少 10 次、比例超过 5%，持续 5 分钟。
+          具体状态码：{{ range printf "sum by (response_code) (increase(istio_requests_total{reporter=\"destination\",source_workload_namespace=\"istio-system\",source_workload=\"istio-ingressgateway\",destination_workload_namespace=%q,destination_workload=%q,response_code=~\"5..\"}[5m])) > 0" $labels.destination_workload_namespace $labels.destination_workload | query | sortByLabel "response_code" }}{{ .Labels.response_code }}（约 {{ printf "%.0f" .Value }} 次）；{{ end }}
+          触发条件：请求至少 50 次、5xx 至少 10 次、比例超过 5%，持续 10 分钟。
 
     # 统计发往 gdbhsh 的非 istio-ingressgateway 来源调用；入口直达流量由上一条规则处理。
     - alert: Istio内部服务5xx比例过高
