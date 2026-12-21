@@ -1,0 +1,36 @@
+# NFS 服务端可用性告警；探测目标由 monitoring/nfs-server-tcp Probe 提供。
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: storage-nfs-availability-alerts
+  namespace: monitoring
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: 存储服务.NFS可用性
+      rules:
+        - alert: NFS服务端TCP/2049探测失败
+          expr: probe_success{job="nfs-server-tcp"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: NFS 服务端 TCP/2049 探测失败（严重）
+            description: |-
+              服务端：{{ $labels.instance }}
+              触发条件：TCP 2049 连续 2 分钟探测失败。
+        - alert: NFS服务端探测采集异常
+          expr: |-
+            (up{job="nfs-server-tcp"} == 0)
+            or (up{job="nfs-server-tcp"} unless on(job, instance) probe_success{job="nfs-server-tcp"})
+            or absent(up{job="nfs-server-tcp"})
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: NFS 服务端探测采集异常（警告）
+            description: |-
+              探测任务：{{ $labels.job }}
+              触发条件：目标抓取失败、缺少探测结果或整个任务消失，持续 5 分钟。

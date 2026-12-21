@@ -1,48 +1,20 @@
-# Prometheus 告警规则目录结构
-
-## 目录树
+# Prometheus 告警规则存放方式
 
 ```text
-prometheus-rules/
-├── node/                         # 服务器基础资源
-│   ├── node-cpu.yaml             # CPU 告警
-│   ├── node-memory.yaml          # 内存告警
-│   ├── node-disk-capacity.yaml   # 本地磁盘容量告警
-│   ├── node-disk-io.yaml         # 本地磁盘 I/O 告警
-│   ├── node-network.yaml         # 网络告警
-│   └── node-system.yaml          # 系统状态告警
-├── storage/                      # 存储服务
-│   └── storage-nfs-capacity.yaml # NFS 容量告警
-├── kubernetes/                   # 容器集群
-│   ├── k8s-node.yaml             # 节点状态告警
-│   ├── k8s-pod.yaml              # Pod 状态告警
-│   ├── k8s-workload.yaml         # 工作负载告警
-│   ├── k8s-pvc.yaml              # 持久化存储告警
-│   ├── k8s-control-plane.yaml    # 控制平面告警
-│   └── k8s-certificate.yaml      # 证书有效期告警
-├── middleware/                   # 中间件
-│   ├── middleware-nacos.yaml
-│   ├── middleware-redis.yaml
-│   ├── middleware-rabbitmq.yaml
-│   ├── middleware-mysql.yaml
-│   └── middleware-nginx.yaml
-├── application/                  # 业务应用
-│   ├── application-http.yaml     # HTTP 服务告警
-│   ├── application-jvm.yaml      # JVM 告警
-│   └── application-endpoint.yaml # 接口可用性告警
-├── monitoring/                   # 监控系统自身
-│   ├── monitoring-prometheus.yaml
-│   ├── monitoring-alertmanager.yaml
-│   ├── monitoring-exporter.yaml
-│   └── monitoring-grafana.yaml
-└── security/                     # 安全监控
-    ├── security-ssl.yaml         # SSL 证书告警
-    └── security-login.yaml       # 异常登录告警
+templates/prometheus/
+├── node（服务器基础资源）/
+│   └── node-resource-alerts.yaml       # 节点 CPU、内存、磁盘容量、磁盘 I/O
+├── storage（存储服务）/
+│   ├── storage-nfs-capacity-alerts.yaml     # NFS 共享存储容量
+│   └── storage-nfs-availability-alerts.yaml # NFS 服务端探测
+├── istio（服务网格）/
+│   └── istio-gdbhsh-alerts.yaml         # Istio 入口与服务
+├── monitoring（监控系统）/
+│   └── monitoring-targets-alerts.yaml  # 采集目标健康
+├── THRESHOLDS.md                       # 阈值和投产校准说明
+└── REMIND.md                           # 本目录说明
 ```
 
-## 维护约定
+节点资源使用一个 `PrometheusRule`（`metadata.name: node-resource-alerts`），在 `spec.groups` 下分为 CPU、内存、磁盘容量、磁盘 I/O 四组。NFS 容量与服务端探测分别使用独立的 `PrometheusRule`；Istio 和监控系统也各自独立，便于按监控对象维护。NFS Probe 清单只保留本地，不纳入版本库；部署探测告警前先确认目标集群已配置 Probe。
 
-- 目录名、文件名不带数字前缀，按监控对象语义命名。
-- 同一类监控对象优先放在同一个 YAML 文件中，分级告警使用相同 `alertname`、不同 `severity`。
-- 新增规则前先确认归属目录，避免与已有规则重复。
-- 部署前核对 `namespace`、`ruleSelector` 和 Alertmanager 抑制规则。
+上线合并后的节点规则时，还要从集群删除原有的 `node-cpu-alerts`、`node-memory-alerts`、`node-disk-capacity-alerts`、`node-disk-io-alerts` 四个 `PrometheusRule` 对象。仅删除仓库里的旧 YAML 不会自动删除已部署的对象；新旧对象同时存在会产生重复告警。切换后核对 Prometheus Rules 页面中的规则组和告警状态。

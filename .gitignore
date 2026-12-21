@@ -11,3 +11,6 @@ $RECYCLE.BIN/
 *.swp
 *.swo
 *~
+
+# Local-only NFS probe manifest; keep it out of commits and pushes.
+/templates/prometheus/storage（存储服务）/storage-nfs-server-probe.yaml
