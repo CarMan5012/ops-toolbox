@@ -7,6 +7,8 @@ templates/prometheus/
 ├── storage（存储服务）/
 │   ├── storage-nfs-capacity-alerts.yaml     # NFS 共享存储容量
 │   └── storage-nfs-availability-alerts.yaml # NFS 服务端探测
+├── middleware（中间件）/
+│   └── README.md                            # 中间件规则目录说明
 ├── istio（服务网格）/
 │   └── istio-gdbhsh-alerts.yaml         # Istio 入口与服务
 ├── monitoring（监控系统）/

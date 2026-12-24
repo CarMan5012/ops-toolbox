@@ -1,4 +1,6 @@
-# 节点资源告警：CPU、内存、本地磁盘容量及 I/O。
+# 节点资源告警：CPU 使用率与 Steal、内存使用率与 OOM Kill。
+# 本地磁盘监控容量使用率、剩余空间、预计耗尽，以及平均读写延迟。
+# 磁盘 I/O 告警排除 dm、sr、fd、loop、ram 设备；原始指标仍可用于排查。
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -197,12 +199,13 @@ spec:
           说明：预测结果需结合实际增长趋势核对。
   - name: 节点资源.磁盘 I/O
     rules:
-    # 触发条件：平均读延迟 ≥30ms 且近 5 分钟读请求数 ≥20
+    # 所有节点的平均读延迟预警阈值为 50ms。
     - alert: 节点磁盘读取延迟过高
       expr: |-
-        (1000 * rate(node_disk_read_time_seconds_total[5m]) / rate(node_disk_reads_completed_total[5m]) >= 30)
-        and (increase(node_disk_reads_completed_total[5m]) >= 20)
-      for: 5m
+        (1000 * rate(node_disk_read_time_seconds_total{device!~"^(dm-[0-9]+|sr[0-9]+|fd[0-9]+|loop[0-9]+|ram[0-9]+)$"}[5m])
+          / rate(node_disk_reads_completed_total{device!~"^(dm-[0-9]+|sr[0-9]+|fd[0-9]+|loop[0-9]+|ram[0-9]+)$"}[5m]) >= 50)
+        and (increase(node_disk_reads_completed_total{device!~"^(dm-[0-9]+|sr[0-9]+|fd[0-9]+|loop[0-9]+|ram[0-9]+)$"}[5m]) >= 20)
+      for: 10m
       labels:
         severity: warning
         category: disk-io
@@ -212,13 +215,13 @@ spec:
           节点：{{ $labels.instance }}
           磁盘设备：{{ $labels.device }}
           当前值：{{ printf "%.2f" $value }}ms
-          触发条件：平均读延迟 ≥30ms 且近 5 分钟读请求数 ≥20
-          持续时间：5m
+          触发条件：平均读延迟 ≥50ms 且近 5 分钟读请求数 ≥20
+          持续时间：10m
     # 触发条件：平均读延迟 ≥100ms 且近 5 分钟读请求数 ≥20
     - alert: 节点磁盘读取延迟过高
       expr: |-
-        (1000 * rate(node_disk_read_time_seconds_total[5m]) / rate(node_disk_reads_completed_total[5m]) >= 100)
-        and (increase(node_disk_reads_completed_total[5m]) >= 20)
+        (1000 * rate(node_disk_read_time_seconds_total{device!~"^(dm-[0-9]+|sr[0-9]+|fd[0-9]+|loop[0-9]+|ram[0-9]+)$"}[5m]) / rate(node_disk_reads_completed_total{device!~"^(dm-[0-9]+|sr[0-9]+|fd[0-9]+|loop[0-9]+|ram[0-9]+)$"}[5m]) >= 100)
+        and (increase(node_disk_reads_completed_total{device!~"^(dm-[0-9]+|sr[0-9]+|fd[0-9]+|loop[0-9]+|ram[0-9]+)$"}[5m]) >= 20)
       for: 2m
       labels:
         severity: critical
@@ -234,8 +237,8 @@ spec:
     # 触发条件：平均写延迟 ≥30ms 且近 5 分钟写请求数 ≥20
     - alert: 节点磁盘写入延迟过高
       expr: |-
-        (1000 * rate(node_disk_write_time_seconds_total[5m]) / rate(node_disk_writes_completed_total[5m]) >= 30)
-        and (increase(node_disk_writes_completed_total[5m]) >= 20)
+        (1000 * rate(node_disk_write_time_seconds_total{device!~"^(dm-[0-9]+|sr[0-9]+|fd[0-9]+|loop[0-9]+|ram[0-9]+)$"}[5m]) / rate(node_disk_writes_completed_total{device!~"^(dm-[0-9]+|sr[0-9]+|fd[0-9]+|loop[0-9]+|ram[0-9]+)$"}[5m]) >= 30)
+        and (increase(node_disk_writes_completed_total{device!~"^(dm-[0-9]+|sr[0-9]+|fd[0-9]+|loop[0-9]+|ram[0-9]+)$"}[5m]) >= 20)
       for: 5m
       labels:
         severity: warning
@@ -251,8 +254,8 @@ spec:
     # 触发条件：平均写延迟 ≥100ms 且近 5 分钟写请求数 ≥20
     - alert: 节点磁盘写入延迟过高
       expr: |-
-        (1000 * rate(node_disk_write_time_seconds_total[5m]) / rate(node_disk_writes_completed_total[5m]) >= 100)
-        and (increase(node_disk_writes_completed_total[5m]) >= 20)
+        (1000 * rate(node_disk_write_time_seconds_total{device!~"^(dm-[0-9]+|sr[0-9]+|fd[0-9]+|loop[0-9]+|ram[0-9]+)$"}[5m]) / rate(node_disk_writes_completed_total{device!~"^(dm-[0-9]+|sr[0-9]+|fd[0-9]+|loop[0-9]+|ram[0-9]+)$"}[5m]) >= 100)
+        and (increase(node_disk_writes_completed_total{device!~"^(dm-[0-9]+|sr[0-9]+|fd[0-9]+|loop[0-9]+|ram[0-9]+)$"}[5m]) >= 20)
       for: 2m
       labels:
         severity: critical

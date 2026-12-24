@@ -1,0 +1,27 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: harbor-alerts
+  namespace: monitoring
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: 中间件.Harbor
+      rules:
+        - alert: Harbor组件指标抓取异常
+          expr: |-
+            (
+              count(
+                group by (harbor_component) (
+                  up{namespace="monitoring",job="external-harbor",harbor_component=~"exporter|core|registry|jobservice"} == 1
+                )
+              ) or vector(0)
+            ) < 4
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Harbor 组件指标抓取异常
+            description: '正常抓取指标的组件为 {{ $value }}/4，已持续 5 分钟。'
